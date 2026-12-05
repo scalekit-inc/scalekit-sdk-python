@@ -1,0 +1,14 @@
+kind: added
+body: |
+  `client.actions.search_connected_accounts(query, *, connection_id=None, page_size=None, page_token=None)` finds connected accounts whose identifier, provider or connection name contains `query` (case-insensitive), or whose ID is `query`; results never include credentials. It returns `SearchConnectedAccountsResponse`, which has the same fields as `ListConnectedAccountsResponse`. The same search is on `client.connected_accounts.search_connected_accounts(...)`, which returns the `(response, call)` tuple. [Reference](https://github.com/scalekit-inc/scalekit-sdk-python/blob/v2.27.0/AGENTKIT.md#oauth-and-connected-accounts)
+
+  ```python
+  page = client.actions.search_connected_accounts("gmail", connection_id="conn_123")
+  for account in page.connected_accounts:
+      print(account.id, account.identifier, account.status)
+  ```
+time: '2026-12-05T04:06:50.092116+00:00'
+custom:
+  Breaking: 'No'
+  Ticket: SK-3720
+  Migration: ''

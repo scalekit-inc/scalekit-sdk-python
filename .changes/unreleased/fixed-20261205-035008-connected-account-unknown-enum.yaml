@@ -1,0 +1,8 @@
+kind: fixed
+body: |
+  `client.actions.list_connected_accounts()` and the configuration and instance methods of `client.actions.mcp` (`list_configs()`, `create_config()`, `update_config()`, `get_instance()` and the others that return an MCP configuration) no longer raise `ValueError` when the server sends an enum value this SDK version does not know. Previously one unknown connected account `status` or `authorization_type`, or MCP `tool_exposure`, made the whole response unreadable; that value is now returned as its number in a string (for example `"99"`), and known values are unchanged.
+time: '2026-12-05T03:50:08.519127+00:00'
+custom:
+  Breaking: 'No'
+  Ticket: SK-3720
+  Migration: ''

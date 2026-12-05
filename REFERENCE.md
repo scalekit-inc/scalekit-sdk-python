@@ -2826,6 +2826,161 @@ for user in response[0].users:
 </dl>
 </details>
 
+<details><summary><code>client.users.<a href="https://github.com/scalekit-inc/scalekit-sdk-python/blob/main/scalekit/users.py">search_users</a>(query, *, page_size?, page_token?) -> SearchUsersResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Searches the users of the environment. A `query` that is a whole user ID (`usr_...`) matches only that user; any other `query` matches users whose external ID equals it exactly (case-sensitive) or whose email contains it (case-insensitive). No match returns an empty `users` list. Raises `ValueError` before any request when `query` is empty, and `ScalekitBadRequestException` when the server rejects the query (shorter than 3 or longer than 100 characters), `page_size` or `page_token`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+response = scalekit_client.users.search_users("@example.com", page_size=20)
+
+for user in response[0].users:
+    print(user.id, user.email)
+print(response[0].total_size, response[0].next_page_token)
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**query:** `str` - Text to search for, 3 to 100 characters: a user ID, an external ID or part of an email
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page_size:** `Optional[int]` - Results per page, at most 30. The server returns 10 when it is omitted. Keyword-only.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page_token:** `Optional[str]` - `next_page_token` (or `prev_page_token`) of a previous response, to fetch that page. Keyword-only.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.users.<a href="https://github.com/scalekit-inc/scalekit-sdk-python/blob/main/scalekit/users.py">search_organization_users</a>(organization_id, query, *, page_size?, page_token?) -> SearchOrganizationUsersResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Searches the members of one organization, matching `query` the same way as `search_users`. An organization that does not exist is not an error: the response has an empty `users` list (no `ScalekitNotFoundException`). Raises `ValueError` before any request when `organization_id` or `query` is empty, and `ScalekitBadRequestException` for an invalid organization ID, `query`, `page_size` or `page_token`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+response = scalekit_client.users.search_organization_users("org_123456", "jane")
+
+for user in response[0].users:
+    print(user.id, user.email)
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**organization_id:** `str` - ID of the organization whose members are searched
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**query:** `str` - Text to search for, 3 to 100 characters: a user ID, an external ID or part of an email
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page_size:** `Optional[int]` - Results per page, at most 30. The server returns 10 when it is omitted. Keyword-only.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page_token:** `Optional[str]` - `next_page_token` (or `prev_page_token`) of a previous response, to fetch that page. Keyword-only.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.users.<a href="https://github.com/scalekit-inc/scalekit-sdk-python/blob/main/scalekit/users.py">get_user</a>(user_id) -> GetUserResponse</code></summary>
 <dl>
 <dd>
@@ -6939,6 +7094,91 @@ for account in response[0].connected_accounts:
 <dd>
 
 **connection_names:** `Optional[List[str]]` - Return only accounts that belong to these connections, by connection name (for example `["github", "slack"]`, up to 20). It cannot be combined with `connector`; the API rejects a request that sets both.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.connected_accounts.<a href="https://github.com/scalekit-inc/scalekit-sdk-python/blob/main/scalekit/connected_accounts.py">search_connected_accounts</a>(query, *, connection_id?, page_size?, page_token?) -> SearchConnectedAccountsResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Searches the connected accounts of the environment. `query` matches, ignoring case, anywhere in the account identifier, the provider, the connection name and the provider's display name, or matches a whole connected account ID (`ca_...`) exactly. Results never include credentials. Raises `ValueError` before any request when `query` is empty, and `ScalekitBadRequestException` when the server rejects `query` (shorter than 3 or longer than 200 characters), `connection_id`, `page_size` or `page_token`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+response = scalekit_client.connected_accounts.search_connected_accounts(
+    "gmail",
+    page_size=20
+)
+
+for account in response[0].connected_accounts:
+    print(account.id, account.connector, account.identifier)
+print(response[0].total_size, response[0].next_page_token)
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**query:** `str` - Text to search for, 3 to 200 characters
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**connection_id:** `Optional[str]` - Only return accounts of this connection (for example `conn_123`). Keyword-only.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page_size:** `Optional[int]` - Results per page, at most 30. The server returns 10 when it is omitted. Keyword-only.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page_token:** `Optional[str]` - `next_page_token` (or `prev_page_token`) of a previous response, to fetch that page. Keyword-only.
 
 </dd>
 </dl>

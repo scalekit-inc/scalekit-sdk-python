@@ -10,8 +10,8 @@ from scalekit.actions.connections.models import (
 )
 from scalekit.actions.models.mcp_config import tool_exposure_to_proto
 from scalekit.actions.models.upload_progress import UploadProgress
-from scalekit.actions.types import ToolRequest,ExecuteToolResponse,MagicLinkResponse,ListConnectedAccountsResponse,ListToolsResponse,DeleteConnectedAccountResponse,GetConnectedAccountAuthResponse,GetConnectedAccountDetailsResponse,ToolInput, \
-    UpdateConnectedAccountResponse,CreateMcpConfigResponse,ListMcpConfigsResponse,UpdateMcpConfigResponse,DeleteMcpConfigResponse, \
+from scalekit.actions.types import ToolRequest,ExecuteToolResponse,MagicLinkResponse,ListConnectedAccountsResponse,SearchConnectedAccountsResponse,ListToolsResponse,DeleteConnectedAccountResponse,GetConnectedAccountAuthResponse,GetConnectedAccountDetailsResponse,ToolInput, \
+    UpdateConnectedAccountResponse,CreateMcpConfigResponse,ListMcpConfigsResponse,GetMcpConfigResponse,UpdateMcpConfigResponse,DeleteMcpConfigResponse, \
     EnsureMcpInstanceResponse,UpdateMcpInstanceResponse,GetMcpInstanceResponse,ListMcpInstancesResponse,DeleteMcpInstanceResponse,GetMcpInstanceAuthStateResponse, \
     McpConfig,McpConfigConnectionToolMapping,VerifyConnectedAccountUserResponse, \
     CreateCustomProviderRequest,UpdateCustomProviderRequest,ListProvidersRequest,DeleteCustomProviderRequest, \
@@ -29,6 +29,7 @@ from scalekit.actions._proxy_path import ProxySession, ensure_under_proxy_prefix
 from scalekit.common.exceptions import ScalekitNotFoundException
 from scalekit.actions.triggers import ActionTriggers
 from scalekit.triggers import TriggersClient
+from scalekit._convert import require
 from scalekit.mcp import _check_connection_token_args
 from scalekit.v1.providers.providers_pb2 import (
     GetToolCollectionRunRequest as GetToolCollectionRunProtoRequest,
@@ -729,7 +730,62 @@ class ActionClient:
             is_org_wide_credential=is_org_wide_credential,
         )
         return ListConnectedAccountsResponse.from_proto(result_tuple[0])
-    
+
+    def search_connected_accounts(
+        self,
+        query: str,
+        *,
+        connection_id: str | None = None,
+        page_size: int | None = None,
+        page_token: str | None = None,
+    ) -> SearchConnectedAccountsResponse:
+        """Search connected accounts by text.
+
+        ``query`` matches, ignoring case, anywhere in the account identifier, the
+        provider, the connection name and the provider's display name, or matches
+        a whole connected account ID (``ca_...``) exactly. Results never include
+        credentials.
+
+        Args:
+            query: Text to search for, 3 to 200 characters (checked by the server).
+            connection_id: Only return accounts of this connection, e.g.
+                ``"conn_123"``.
+            page_size: Accounts per page, at most 30. The server returns 10 when it
+                is omitted.
+            page_token: ``next_page_token`` (or ``previous_page_token``) of a
+                previous response, to fetch that page.
+
+        Returns:
+            SearchConnectedAccountsResponse: the matching ``connected_accounts``,
+            ``total_count`` (``total_size`` in the API), ``next_page_token`` and
+            ``previous_page_token`` (``prev_page_token`` in the API). Tokens are
+            ``None`` when there is no such page; no match gives an empty list.
+
+        Raises:
+            ValueError: ``query`` is empty. Raised before any request is sent.
+            ScalekitBadRequestException: ``query`` is shorter than 3 or longer than
+                200 characters, ``connection_id`` is not a valid connection ID,
+                ``page_size`` is above 30, or ``page_token`` is not a token the
+                server returned.
+
+        Example:
+            page = client.actions.search_connected_accounts("gmail", page_size=20)
+            for account in page.connected_accounts:
+                print(account.id, account.connector, account.identifier, account.status)
+            if page.next_page_token:
+                page = client.actions.search_connected_accounts(
+                    "gmail", page_size=20, page_token=page.next_page_token
+                )
+        """
+        require("query", query)
+        result_tuple = self.connected_accounts.search_connected_accounts(
+            query,
+            connection_id=connection_id,
+            page_size=page_size,
+            page_token=page_token,
+        )
+        return SearchConnectedAccountsResponse.from_proto(result_tuple[0])
+
     def delete_connected_account(
         self,
         connection_name: Optional[str] = None,
@@ -1796,6 +1852,37 @@ class ActionMcp:
             search=search,
         )
         return ListMcpConfigsResponse.from_proto(result_tuple[0])
+
+    def get_config(self, config_id: str) -> GetMcpConfigResponse:
+        """Get one MCP configuration by ID.
+
+        Tools that a mapping names but that no longer exist are left out of the
+        returned ``connection_tool_mappings``.
+
+        Args:
+            config_id: ID of the MCP configuration, e.g. ``"cfg_01abc123"``.
+
+        Returns:
+            GetMcpConfigResponse: ``config`` is the :class:`McpConfig` (``id``,
+            ``name``, ``description``, ``connection_tool_mappings``,
+            ``mcp_server_url``, ``tool_exposure``).
+
+        Raises:
+            ValueError: ``config_id`` is empty (raised before any request is sent),
+                or the MCP client is not available.
+            ScalekitNotFoundException: No MCP configuration has this ID.
+            ScalekitBadRequestException: ``config_id`` is not a valid configuration
+                ID.
+
+        Example:
+            config = client.actions.mcp.get_config("cfg_01abc123").config
+            print(config.name, config.mcp_server_url)
+            for mapping in config.connection_tool_mappings:
+                print(mapping.connection_name, mapping.tools)
+        """
+        require("config_id", config_id)
+        result_tuple = self._client().get_config(config_id)
+        return GetMcpConfigResponse.from_proto(result_tuple[0])
 
     def create_config(
         self,

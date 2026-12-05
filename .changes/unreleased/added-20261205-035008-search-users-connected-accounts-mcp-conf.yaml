@@ -1,0 +1,14 @@
+kind: added
+body: |
+  `client.users.search_users(query, *, page_size=None, page_token=None)` searches the users of the environment, and `client.users.search_organization_users(organization_id, query, *, page_size=None, page_token=None)` searches the members of one organization. A user matches when `query` is its user ID, equals its external ID, or appears in its email (case-insensitive); no match, or an organization that does not exist, returns an empty `users` list. Both return the `(response, call)` tuple, and an empty `query` or `organization_id` raises `ValueError` before any request. [Reference](https://github.com/scalekit-inc/scalekit-sdk-python/blob/v2.27.0/REFERENCE.md#user)
+
+  ```python
+  response, _ = client.users.search_users("@example.com", page_size=20)
+  for user in response.users:
+      print(user.id, user.email)
+  ```
+time: '2026-12-05T03:50:08.187916+00:00'
+custom:
+  Breaking: 'No'
+  Ticket: SK-3720
+  Migration: ''

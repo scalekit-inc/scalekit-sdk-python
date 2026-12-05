@@ -80,6 +80,11 @@ class BillingServiceStub(object):
                 request_serializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetInvoicesDashboardUrlRequest.SerializeToString,
                 response_deserializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetInvoicesDashboardUrlResponse.FromString,
                 )
+        self.GetEnvironmentEntitlements = channel.unary_unary(
+                '/scalekit.v1.billing.BillingService/GetEnvironmentEntitlements',
+                request_serializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetEnvironmentEntitlementsRequest.SerializeToString,
+                response_deserializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetEnvironmentEntitlementsResponse.FromString,
+                )
         self.GetSupportWorkspaceBilling = channel.unary_unary(
                 '/scalekit.v1.billing.BillingService/GetSupportWorkspaceBilling',
                 request_serializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetSupportWorkspaceBillingRequest.SerializeToString,
@@ -94,6 +99,11 @@ class BillingServiceStub(object):
                 '/scalekit.v1.billing.BillingService/UpdateSupportWorkspaceBillingAccount',
                 request_serializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.UpdateSupportWorkspaceBillingAccountRequest.SerializeToString,
                 response_deserializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.UpdateSupportWorkspaceBillingAccountResponse.FromString,
+                )
+        self.ListSupportContractTerms = channel.unary_unary(
+                '/scalekit.v1.billing.BillingService/ListSupportContractTerms',
+                request_serializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.ListSupportContractTermsRequest.SerializeToString,
+                response_deserializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.ListSupportContractTermsResponse.FromString,
                 )
 
 
@@ -217,6 +227,21 @@ class BillingServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetEnvironmentEntitlements(self, request, context):
+        """GetEnvironmentEntitlements returns what the environment's billing contract entitles it to right now:
+        one resolved value per entitlement, from the recorded terms in force now. A change scheduled for a
+        later date is not returned until it takes effect (the support terms history lists it ahead of time),
+        unless no recorded terms are in force yet, in which case the latest scheduled terms are returned and
+        effective_from (on a recorded = true response) shows when they start.
+        The values are resolved against the catalog instead, and the response says so (recorded = false):
+        from the contract when no terms are recorded yet (the contract predates terms recording and the
+        backfill has not reached it) or the recorded terms no longer match it, and from the selected terms when
+        they carry no entitlement values.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def GetSupportWorkspaceBilling(self, request, context):
         """---------------------------------------------------------------------------------------------------
         Billing support: Scalekit staff acting on a customer's billing on their behalf.
@@ -242,6 +267,15 @@ class BillingServiceServicer(object):
 
     def UpdateSupportWorkspaceBillingAccount(self, request, context):
         """UpdateSupportWorkspaceBillingAccount changes account-level billing settings on a customer's behalf.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListSupportContractTerms(self, request, context):
+        """ListSupportContractTerms returns a customer environment's contract terms history for support: every
+        recorded version, newest first, with who made each change and why, and which entitlements it
+        changed.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -310,6 +344,11 @@ def add_BillingServiceServicer_to_server(servicer, server):
                     request_deserializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetInvoicesDashboardUrlRequest.FromString,
                     response_serializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetInvoicesDashboardUrlResponse.SerializeToString,
             ),
+            'GetEnvironmentEntitlements': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetEnvironmentEntitlements,
+                    request_deserializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetEnvironmentEntitlementsRequest.FromString,
+                    response_serializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetEnvironmentEntitlementsResponse.SerializeToString,
+            ),
             'GetSupportWorkspaceBilling': grpc.unary_unary_rpc_method_handler(
                     servicer.GetSupportWorkspaceBilling,
                     request_deserializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.GetSupportWorkspaceBillingRequest.FromString,
@@ -324,6 +363,11 @@ def add_BillingServiceServicer_to_server(servicer, server):
                     servicer.UpdateSupportWorkspaceBillingAccount,
                     request_deserializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.UpdateSupportWorkspaceBillingAccountRequest.FromString,
                     response_serializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.UpdateSupportWorkspaceBillingAccountResponse.SerializeToString,
+            ),
+            'ListSupportContractTerms': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListSupportContractTerms,
+                    request_deserializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.ListSupportContractTermsRequest.FromString,
+                    response_serializer=scalekit_dot_v1_dot_billing_dot_billing__pb2.ListSupportContractTermsResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -546,6 +590,23 @@ class BillingService(object):
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
+    def GetEnvironmentEntitlements(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/scalekit.v1.billing.BillingService/GetEnvironmentEntitlements',
+            scalekit_dot_v1_dot_billing_dot_billing__pb2.GetEnvironmentEntitlementsRequest.SerializeToString,
+            scalekit_dot_v1_dot_billing_dot_billing__pb2.GetEnvironmentEntitlementsResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
     def GetSupportWorkspaceBilling(request,
             target,
             options=(),
@@ -593,5 +654,22 @@ class BillingService(object):
         return grpc.experimental.unary_unary(request, target, '/scalekit.v1.billing.BillingService/UpdateSupportWorkspaceBillingAccount',
             scalekit_dot_v1_dot_billing_dot_billing__pb2.UpdateSupportWorkspaceBillingAccountRequest.SerializeToString,
             scalekit_dot_v1_dot_billing_dot_billing__pb2.UpdateSupportWorkspaceBillingAccountResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def ListSupportContractTerms(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/scalekit.v1.billing.BillingService/ListSupportContractTerms',
+            scalekit_dot_v1_dot_billing_dot_billing__pb2.ListSupportContractTermsRequest.SerializeToString,
+            scalekit_dot_v1_dot_billing_dot_billing__pb2.ListSupportContractTermsResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)

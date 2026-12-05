@@ -1,0 +1,13 @@
+kind: added
+body: |
+  `client.actions.mcp.get_config(config_id)` returns one MCP configuration as `GetMcpConfigResponse`, whose `config` is a typed `McpConfig`. An unknown ID raises `ScalekitNotFoundException`, and an empty `config_id` raises `ValueError` before any request. `client.mcp.get_config(config_id)` returns the `(response, call)` tuple like the other `client.mcp` methods. [Reference](https://github.com/scalekit-inc/scalekit-sdk-python/blob/v2.27.0/AGENTKIT.md#actionmcp-helper)
+
+  ```python
+  config = client.actions.mcp.get_config("cfg_123").config
+  print(config.name, config.mcp_server_url)
+  ```
+time: '2026-12-05T04:06:50.129587+00:00'
+custom:
+  Breaking: 'No'
+  Ticket: SK-3720
+  Migration: ''
