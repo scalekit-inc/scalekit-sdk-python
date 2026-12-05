@@ -5,6 +5,7 @@ from typing import List, Optional, overload
 import grpc
 from google.protobuf.duration_pb2 import Duration
 
+from scalekit._convert import require
 from scalekit.core import CoreClient
 from scalekit.v1.mcp.mcp_pb2 import *
 from scalekit.v1.mcp.mcp_pb2_grpc import McpServiceStub
@@ -113,6 +114,37 @@ class McpClient:
                 filter=filter_obj,
                 search=search or ""
             ),
+        )
+
+    def get_config(self, config_id: str) -> tuple[GetMcpConfigResponse, grpc.Call]:
+        """Get one MCP configuration by ID.
+
+        Tools that a mapping names but that no longer exist are left out of the
+        returned ``connection_tool_mappings``.
+
+        Args:
+            config_id: ID of the MCP configuration, e.g. ``"cfg_01abc123"``.
+
+        Returns:
+            The ``(response, call)`` tuple, like the other methods of this client.
+            ``response.config`` is the configuration (``McpConfig``): ``id``,
+            ``name``, ``description``, ``connection_tool_mappings``,
+            ``mcp_server_url`` and ``tool_exposure``.
+
+        Raises:
+            ValueError: ``config_id`` is empty. Raised before any request is sent.
+            ScalekitNotFoundException: No MCP configuration has this ID.
+            ScalekitBadRequestException: ``config_id`` is not a valid configuration
+                ID.
+
+        Example:
+            response, _ = client.mcp.get_config("cfg_01abc123")
+            print(response.config.name, response.config.mcp_server_url)
+        """
+        require("config_id", config_id)
+        return self.core_client.grpc_exec(
+            self.mcp_service.GetMcpConfig.with_call,
+            GetMcpConfigRequest(config_id=config_id),
         )
 
     def create_config(self, mcp_config: McpConfig) -> CreateMcpConfigResponse:

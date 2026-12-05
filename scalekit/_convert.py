@@ -22,6 +22,7 @@ __all__ = [
     "date_to_str",
     "datetime_to_timestamp",
     "enum_from_proto",
+    "enum_name",
     "enum_to_proto",
     "require",
     "seconds_from_proto",
@@ -73,6 +74,22 @@ def enum_from_proto(enum_cls: type[_E], wrapper: EnumTypeWrapper, value: int) ->
         return enum_cls[name]
     except KeyError:
         return name
+
+
+def enum_name(wrapper: EnumTypeWrapper, value: int) -> str | None:
+    """Return the generated name of a proto enum number, for models that expose names as ``str``.
+
+    ``0`` (the ``*_UNSPECIFIED`` value) becomes ``None``. A number the generated code
+    does not know (a server newer than this SDK) is returned as ``str(value)``, so one
+    new value never makes a whole response unreadable. Never raises.
+    """
+    if value == 0:
+        return None
+    try:
+        name: str = wrapper.Name(value)
+    except ValueError:
+        return str(value)
+    return name
 
 
 def enum_to_proto(wrapper: EnumTypeWrapper, value: Enum | str | int, field: str) -> int:

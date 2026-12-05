@@ -1,5 +1,8 @@
 from typing import Optional
 
+import grpc
+
+from scalekit._convert import require
 from scalekit.core import CoreClient
 from scalekit.v1.users.users_pb2 import (
     CreateMembership,
@@ -22,6 +25,10 @@ from scalekit.v1.users.users_pb2 import (
     ListUsersResponse,
     ResendInviteRequest,
     ResendInviteResponse,
+    SearchOrganizationUsersRequest,
+    SearchOrganizationUsersResponse,
+    SearchUsersRequest,
+    SearchUsersResponse,
     UpdateMembership,
     UpdateMembershipRequest,
     UpdateMembershipResponse,
@@ -157,6 +164,117 @@ class UserClient:
                 page_size=page_size,
                 page_token=page_token
             ),
+        )
+
+    def search_users(
+        self,
+        query: str,
+        *,
+        page_size: int | None = None,
+        page_token: str | None = None,
+    ) -> tuple[SearchUsersResponse, grpc.Call]:
+        """Search the users of the environment.
+
+        A ``query`` that is a whole user ID (``usr_...``) matches only that user.
+        Any other ``query`` matches users whose external ID equals it exactly
+        (case-sensitive) or whose email contains it (case-insensitive). No match
+        returns an empty ``users`` list, not an error.
+
+        Args:
+            query: Text to search for, 3 to 100 characters (checked by the server).
+            page_size: Users per page, at most 30. The server returns 10 when it
+                is omitted.
+            page_token: ``next_page_token`` (or ``prev_page_token``) of a previous
+                response, to fetch that page.
+
+        Returns:
+            The ``(response, call)`` tuple, like the other methods of this client.
+            ``response.users`` holds the matches, ``response.total_size`` the total
+            number of matches, and ``response.next_page_token`` /
+            ``response.prev_page_token`` the neighbouring pages (empty when there
+            are none).
+
+        Raises:
+            ValueError: ``query`` is empty. Raised before any request is sent.
+            ScalekitBadRequestException: ``query`` is shorter than 3 or longer than
+                100 characters, ``page_size`` is above 30, or ``page_token`` is not
+                a token the server returned.
+
+        Example:
+            response, _ = client.users.search_users("@example.com", page_size=20)
+            for user in response.users:
+                print(user.id, user.email)
+            if response.next_page_token:
+                response, _ = client.users.search_users(
+                    "@example.com", page_size=20, page_token=response.next_page_token
+                )
+        """
+        require("query", query)
+        request = SearchUsersRequest(query=query)
+        if page_size is not None:
+            request.page_size = page_size
+        if page_token is not None:
+            request.page_token = page_token
+        return self.core_client.grpc_exec(
+            self.user_service.SearchUsers.with_call,
+            request,
+        )
+
+    def search_organization_users(
+        self,
+        organization_id: str,
+        query: str,
+        *,
+        page_size: int | None = None,
+        page_token: str | None = None,
+    ) -> tuple[SearchOrganizationUsersResponse, grpc.Call]:
+        """Search the members of one organization.
+
+        Matching is the same as :meth:`search_users` (a whole ``usr_...`` ID, an
+        exact external ID, or part of an email), limited to members of
+        ``organization_id``. An organization that does not exist is not an error:
+        the response has an empty ``users`` list.
+
+        Args:
+            organization_id: ID of the organization whose members are searched,
+                e.g. ``"org_123"``.
+            query: Text to search for, 3 to 100 characters (checked by the server).
+            page_size: Users per page, at most 30. The server returns 10 when it
+                is omitted.
+            page_token: ``next_page_token`` (or ``prev_page_token``) of a previous
+                response, to fetch that page.
+
+        Returns:
+            The ``(response, call)`` tuple, like the other methods of this client.
+            ``response`` has the same fields as for :meth:`search_users`: ``users``,
+            ``total_size``, ``next_page_token`` and ``prev_page_token``.
+
+        Raises:
+            ValueError: ``organization_id`` or ``query`` is empty. Raised before any
+                request is sent.
+            ScalekitBadRequestException: ``organization_id`` is not a valid
+                organization ID, ``query`` is shorter than 3 or longer than 100
+                characters, ``page_size`` is above 30, or ``page_token`` is not a
+                token the server returned.
+
+        Example:
+            response, _ = client.users.search_organization_users("org_123", "jane")
+            for user in response.users:
+                print(user.id, user.email)
+        """
+        require("organization_id", organization_id)
+        require("query", query)
+        request = SearchOrganizationUsersRequest(
+            organization_id=organization_id,
+            query=query,
+        )
+        if page_size is not None:
+            request.page_size = page_size
+        if page_token is not None:
+            request.page_token = page_token
+        return self.core_client.grpc_exec(
+            self.user_service.SearchOrganizationUsers.with_call,
+            request,
         )
 
     def update_user(self, user_id: str, user: UpdateUser) -> UpdateUserResponse:

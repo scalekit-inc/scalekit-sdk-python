@@ -5,6 +5,7 @@ from .models.requests.update_connected_account_request import UpdateConnectedAcc
 from .models.responses.execute_tool_response import ExecuteToolResponse
 from .models.responses.magic_link_response import MagicLinkResponse
 from .models.responses.list_connected_accounts_response import ListConnectedAccountsResponse
+from .models.responses.search_connected_accounts_response import SearchConnectedAccountsResponse
 from .models.responses.list_tools_response import Tool, ListToolsResponse
 from .models.responses.tool_discovery_responses import (
     ScopedTool, ListScopedToolsResponse, ListAvailableToolsResponse,
@@ -21,6 +22,7 @@ from .models.responses.get_mcp_response import GetMcpResponse
 from .models.responses.get_mcp_instance_response import GetMcpInstanceResponse
 from .models.responses.get_mcp_instance_auth_state_response import GetMcpInstanceAuthStateResponse
 from .models.responses.list_mcp_configs_response import ListMcpConfigsResponse
+from .models.responses.get_mcp_config_response import GetMcpConfigResponse
 from .models.responses.list_mcp_instances_response import ListMcpInstancesResponse
 from .models.responses.update_mcp_config_response import UpdateMcpConfigResponse
 from .models.responses.update_mcp_instance_response import UpdateMcpInstanceResponse
@@ -111,6 +113,7 @@ __all__ = [
     'ExecuteToolResponse',
     'MagicLinkResponse',
     'ListConnectedAccountsResponse',
+    'SearchConnectedAccountsResponse',
     'Tool',
     'ListToolsResponse',
     'ScopedTool',
@@ -129,6 +132,7 @@ __all__ = [
     'CreateMcpConfigResponse',
     'EnsureMcpInstanceResponse',
     'ListMcpConfigsResponse',
+    'GetMcpConfigResponse',
     'ListMcpInstancesResponse',
     'UpdateMcpConfigResponse',
     'UpdateMcpInstanceResponse',

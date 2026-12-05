@@ -336,6 +336,91 @@ for account in response[0].connected_accounts:
 </dl>
 </details>
 
+<details><summary><code>client.connected_accounts.<a href="https://github.com/scalekit-inc/scalekit-sdk-python/blob/main/scalekit/connected_accounts.py">search_connected_accounts</a>(query, *, connection_id?, page_size?, page_token?) -> SearchConnectedAccountsResponse</code></summary>
+<dl>
+<dd>
+
+### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Searches the connected accounts of the environment. `query` matches, ignoring case, anywhere in the account identifier, the provider, the connection name and the provider's display name, or matches a whole connected account ID (`ca_...`) exactly. Results never include credentials. Raises `ValueError` before any request when `query` is empty, and `ScalekitBadRequestException` when the server rejects `query` (shorter than 3 or longer than 200 characters), `connection_id`, `page_size` or `page_token`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+response = scalekit_client.connected_accounts.search_connected_accounts(
+    "gmail",
+    page_size=20
+)
+
+for account in response[0].connected_accounts:
+    print(account.id, account.connector, account.identifier)
+print(response[0].total_size, response[0].next_page_token)
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**query:** `str` - Text to search for, 3 to 200 characters
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**connection_id:** `Optional[str]` - Only return accounts of this connection (for example `conn_123`). Keyword-only.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page_size:** `Optional[int]` - Results per page, at most 30. The server returns 10 when it is omitted. Keyword-only.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page_token:** `Optional[str]` - `next_page_token` (or `prev_page_token`) of a previous response, to fetch that page. Keyword-only.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.connected_accounts.<a href="https://github.com/scalekit-inc/scalekit-sdk-python/blob/main/scalekit/connected_accounts.py">get_connected_account_by_identifier</a>(connector, identifier, organization_id?, user_id?, connected_account_id?) -> GetConnectedAccountByIdentifierResponse</code></summary>
 <dl>
 <dd>
@@ -938,6 +1023,29 @@ High-level wrappers around `connected_accounts` with friendlier parameter names 
 </dd></dl>
 </details>
 
+<details><summary><code>client.actions.<a href="https://github.com/scalekit-inc/scalekit-sdk-python/blob/main/scalekit/actions/actions.py">search_connected_accounts</a>(query, *, connection_id?, page_size?, page_token?) -> SearchConnectedAccountsResponse</code></summary>
+<dl><dd>
+
+Searches connected accounts and returns a typed page. `query` (3 to 200 characters) matches, ignoring case, anywhere in the account identifier, the provider, the connection name and the provider's display name, or matches a whole connected account ID (`ca_...`) exactly. `connection_id` limits the search to one connection. `page_size` is at most 30 (the server returns 10 when it is omitted). Results never include credentials.
+
+`SearchConnectedAccountsResponse` is a `ListConnectedAccountsResponse`, so it has the same fields: `connected_accounts`, `total_count` (`total_size` in the API), `next_page_token` and `previous_page_token` (`prev_page_token` in the API). Page tokens are `None` when there is no such page; no match gives an empty list and `total_count == 0`.
+
+Raises `ValueError` before any request when `query` is empty, and `ScalekitBadRequestException` when the server rejects `query`, `connection_id`, `page_size` or `page_token`.
+
+```python
+page = scalekit_client.actions.search_connected_accounts("gmail", page_size=20)
+for account in page.connected_accounts:
+    print(account.id, account.connector, account.identifier, account.status)
+
+if page.next_page_token:
+    page = scalekit_client.actions.search_connected_accounts(
+        "gmail", page_size=20, page_token=page.next_page_token
+    )
+```
+
+</dd></dl>
+</details>
+
 <details><summary><code>create_connected_account</code> / <code>get_or_create_connected_account</code> / <code>update_connected_account</code></summary>
 <dl><dd>
 
@@ -1102,7 +1210,16 @@ config = scalekit_client.actions.mcp.create_config(
 - A tool name the connector does not have is refused (`invalid tool '<tool>' for connection '<connection>'`), and so is a custom MCP connection that has no connected account with discovered tools yet (`authorize a connected account to view the tools for connection '<connection>'`).
 - An MCP configuration that already has such a connection stops serving its tools where the capability is turned off for the environment.
 
-Access via `client.connect.mcp` / `client.actions.mcp`. Requires `McpClient` to be initialized on the parent `ScalekitClient`. Methods include `list_configs`, `create_config` (builds `McpConfig` from `name` / `description` / mappings), `update_config`, `delete_config`, `ensure_instance`, `update_instance`, `get_instance`, `list_instances`, `delete_instance`, `get_instance_auth_state`, and `create_session_token`, returning parsed wrapper types instead of raw gRPC tuples.
+Access via `client.connect.mcp` / `client.actions.mcp`. Requires `McpClient` to be initialized on the parent `ScalekitClient`. Methods include `list_configs`, `get_config`, `create_config` (builds `McpConfig` from `name` / `description` / mappings), `update_config`, `delete_config`, `ensure_instance`, `update_instance`, `get_instance`, `list_instances`, `delete_instance`, `get_instance_auth_state`, and `create_session_token`, returning parsed wrapper types instead of raw gRPC tuples.
+
+`get_config(config_id)` returns a `GetMcpConfigResponse` whose `config` is the `McpConfig` with that ID. Tools a mapping names that no longer exist are left out of `connection_tool_mappings`. It raises `ValueError` before any request when `config_id` is empty, and `ScalekitNotFoundException` when no configuration has that ID.
+
+```python
+config = scalekit_client.actions.mcp.get_config("cfg_01abc123").config
+print(config.name, config.mcp_server_url, config.tool_exposure)
+for mapping in config.connection_tool_mappings:
+    print(mapping.connection_name, mapping.tools)
+```
 
 ### AgentKit connections
 
@@ -1527,6 +1644,27 @@ Lists MCP server configurations with optional filters.
 **page_size**, **page_token** — Pagination.
 
 **filter_id**, **filter_provider**, **filter_name**, **filter_mcp_server_url**, **search** — Restrict or search configs. `filter_mcp_server_url` returns the config behind one MCP server URL (it is found from the last path segment of the URL).
+
+</dd></dl>
+</details>
+
+<details><summary><code>client.mcp.<a href="https://github.com/scalekit-inc/scalekit-sdk-python/blob/main/scalekit/mcp.py">get_config</a>(config_id) -> (GetMcpConfigResponse, grpc.Call)</code></summary>
+<dl><dd>
+
+### 📝 Description
+
+Gets one MCP configuration by ID; `response.config` is the protobuf `McpConfig`. Tools a mapping names that no longer exist are left out of `connection_tool_mappings`. Raises `ValueError` before any request when `config_id` is empty, `ScalekitNotFoundException` when no configuration has that ID, and `ScalekitBadRequestException` for an invalid ID.
+
+### ⚙️ Parameters
+
+**config_id** — ID of the MCP configuration, e.g. `cfg_01abc123`.
+
+### 🔌 Usage
+
+```python
+response, _ = scalekit_client.mcp.get_config("cfg_01abc123")
+print(response.config.name, response.config.mcp_server_url)
+```
 
 </dd></dl>
 </details>

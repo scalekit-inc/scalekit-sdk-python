@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 from google.protobuf import timestamp_pb2
 
+from scalekit._convert import enum_name
 from scalekit.v1.connected_accounts.connected_accounts_pb2 import ConnectorStatus, ConnectorType
 
 
@@ -82,8 +83,8 @@ class ConnectedAccountForList(BaseModel):
             id=proto_account.id if proto_account.id else None,
             identifier=proto_account.identifier if proto_account.identifier else None,
             provider=proto_account.provider if proto_account.provider else None,
-            status= ConnectorStatus.Name(proto_account.status) if proto_account.status else None,
-            authorization_type=ConnectorType.Name(proto_account.authorization_type) if proto_account.authorization_type else None,
+            status=enum_name(ConnectorStatus, proto_account.status),
+            authorization_type=enum_name(ConnectorType, proto_account.authorization_type),
             token_expires_at=token_expires_at,
             updated_at=updated_at,
             connector=proto_account.connector if proto_account.connector else None,

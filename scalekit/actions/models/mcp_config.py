@@ -2,6 +2,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
+from scalekit._convert import enum_name
+
 from scalekit.v1.mcp.mcp_pb2 import (
     McpConfig as ProtoMcpConfig,
     McpConfigConnectionToolMapping as ProtoConfigMapping,
@@ -98,7 +100,8 @@ class McpConfig(BaseModel):
         description=(
             "How the virtual MCP server exposes tools: DIRECT lists every mapped tool "
             "(at most 25 connections); META gives agents five search/execute tools with "
-            "no connection limit. Unset on create means DIRECT."
+            "no connection limit. Unset on create means DIRECT. A mode this SDK version "
+            "does not know is returned as its number in a string (for example \"3\")."
         ),
     )
 
@@ -150,9 +153,8 @@ class McpConfig(BaseModel):
             ],
             mcp_server_url=proto_config.mcp_server_url or None,
             tool_exposure=(
-                ProtoToolExposure.Name(proto_config.tool_exposure)
+                enum_name(ProtoToolExposure, proto_config.tool_exposure)
                 if proto_config.HasField("tool_exposure")
-                and proto_config.tool_exposure != ProtoToolExposure.TOOL_EXPOSURE_UNSPECIFIED
                 else None
             ),
         )

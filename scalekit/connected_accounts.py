@@ -1,5 +1,8 @@
 from typing import List, Optional
 
+import grpc
+
+from scalekit._convert import require
 from scalekit.core import CoreClient
 from scalekit.v1.connected_accounts.connected_accounts_pb2 import (
     CreateConnectedAccount,
@@ -13,6 +16,8 @@ from scalekit.v1.connected_accounts.connected_accounts_pb2 import (
     GetMagicLinkForConnectedAccountResponse,
     ListConnectedAccountsRequest,
     ListConnectedAccountsResponse,
+    SearchConnectedAccountsRequest,
+    SearchConnectedAccountsResponse,
     UpdateConnectedAccount,
     UpdateConnectedAccountRequest,
     UpdateConnectedAccountResponse,
@@ -106,6 +111,64 @@ class ConnectedAccountsClient:
             request.connection_names.extend(connection_names)
         return self.core_client.grpc_exec(
             self.connected_accounts_service.ListConnectedAccounts.with_call,
+            request,
+        )
+
+    def search_connected_accounts(
+        self,
+        query: str,
+        *,
+        connection_id: str | None = None,
+        page_size: int | None = None,
+        page_token: str | None = None,
+    ) -> tuple[SearchConnectedAccountsResponse, grpc.Call]:
+        """Search the connected accounts of the environment.
+
+        ``query`` matches, ignoring case, anywhere in the account identifier, the
+        provider, the connection name and the provider's display name, or matches
+        a whole connected account ID (``ca_...``) exactly. Results never include
+        credentials. No match returns an empty ``connected_accounts`` list.
+
+        Args:
+            query: Text to search for, 3 to 200 characters (checked by the server).
+            connection_id: Only return accounts of this connection, e.g.
+                ``"conn_123"``.
+            page_size: Accounts per page, at most 30. The server returns 10 when it
+                is omitted.
+            page_token: ``next_page_token`` (or ``prev_page_token``) of a previous
+                response, to fetch that page.
+
+        Returns:
+            The ``(response, call)`` tuple, like the other methods of this client.
+            ``response.connected_accounts`` holds the matches,
+            ``response.total_size`` the total number of matches, and
+            ``response.next_page_token`` / ``response.prev_page_token`` the
+            neighbouring pages (empty when there are none).
+
+        Raises:
+            ValueError: ``query`` is empty. Raised before any request is sent.
+            ScalekitBadRequestException: ``query`` is shorter than 3 or longer than
+                200 characters, ``connection_id`` is not a valid connection ID,
+                ``page_size`` is above 30, or ``page_token`` is not a token the
+                server returned.
+
+        Example:
+            response, _ = client.connected_accounts.search_connected_accounts(
+                "gmail", page_size=20
+            )
+            for account in response.connected_accounts:
+                print(account.id, account.connector, account.identifier)
+        """
+        require("query", query)
+        request = SearchConnectedAccountsRequest(query=query)
+        if connection_id is not None:
+            request.connection_id = connection_id
+        if page_size is not None:
+            request.page_size = page_size
+        if page_token is not None:
+            request.page_token = page_token
+        return self.core_client.grpc_exec(
+            self.connected_accounts_service.SearchConnectedAccounts.with_call,
             request,
         )
 

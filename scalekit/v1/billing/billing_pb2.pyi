@@ -1,5 +1,6 @@
 from google.api import annotations_pb2 as _annotations_pb2
 from google.api import visibility_pb2 as _visibility_pb2
+from google.protobuf import struct_pb2 as _struct_pb2
 from protoc_gen_openapiv2.options import annotations_pb2 as _annotations_pb2_1
 from scalekit.v1.options import options_pb2 as _options_pb2
 from google.protobuf.internal import containers as _containers
@@ -64,6 +65,31 @@ class ContractStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     CONTRACT_ACTIVE: _ClassVar[ContractStatus]
     CONTRACT_ARCHIVED: _ClassVar[ContractStatus]
     CONTRACT_PROVISIONING: _ClassVar[ContractStatus]
+
+class EntitlementSource(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    ENTITLEMENT_SOURCE_UNSPECIFIED: _ClassVar[EntitlementSource]
+    ENTITLEMENT_SOURCE_PLAN: _ClassVar[EntitlementSource]
+    ENTITLEMENT_SOURCE_ADDON: _ClassVar[EntitlementSource]
+    ENTITLEMENT_SOURCE_NEGOTIATED: _ClassVar[EntitlementSource]
+
+class ContractTermsReason(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    CONTRACT_TERMS_REASON_UNSPECIFIED: _ClassVar[ContractTermsReason]
+    CONTRACT_TERMS_REASON_SIGNUP: _ClassVar[ContractTermsReason]
+    CONTRACT_TERMS_REASON_SELF_SERVE: _ClassVar[ContractTermsReason]
+    CONTRACT_TERMS_REASON_SUPPORT: _ClassVar[ContractTermsReason]
+    CONTRACT_TERMS_REASON_AUTO_UPGRADE: _ClassVar[ContractTermsReason]
+    CONTRACT_TERMS_REASON_PROJECTION: _ClassVar[ContractTermsReason]
+    CONTRACT_TERMS_REASON_BACKFILL: _ClassVar[ContractTermsReason]
+
+class ContractTermsSyncStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    CONTRACT_TERMS_SYNC_STATUS_UNSPECIFIED: _ClassVar[ContractTermsSyncStatus]
+    CONTRACT_TERMS_SYNC_STATUS_PENDING: _ClassVar[ContractTermsSyncStatus]
+    CONTRACT_TERMS_SYNC_STATUS_SYNCED: _ClassVar[ContractTermsSyncStatus]
+    CONTRACT_TERMS_SYNC_STATUS_FAILED: _ClassVar[ContractTermsSyncStatus]
+    CONTRACT_TERMS_SYNC_STATUS_SUPERSEDED: _ClassVar[ContractTermsSyncStatus]
 ENTITLEMENT_KIND_UNSPECIFIED: EntitlementKind
 VOLUME: EntitlementKind
 FLAT: EntitlementKind
@@ -95,6 +121,22 @@ CONTRACT_STATUS_UNSPECIFIED: ContractStatus
 CONTRACT_ACTIVE: ContractStatus
 CONTRACT_ARCHIVED: ContractStatus
 CONTRACT_PROVISIONING: ContractStatus
+ENTITLEMENT_SOURCE_UNSPECIFIED: EntitlementSource
+ENTITLEMENT_SOURCE_PLAN: EntitlementSource
+ENTITLEMENT_SOURCE_ADDON: EntitlementSource
+ENTITLEMENT_SOURCE_NEGOTIATED: EntitlementSource
+CONTRACT_TERMS_REASON_UNSPECIFIED: ContractTermsReason
+CONTRACT_TERMS_REASON_SIGNUP: ContractTermsReason
+CONTRACT_TERMS_REASON_SELF_SERVE: ContractTermsReason
+CONTRACT_TERMS_REASON_SUPPORT: ContractTermsReason
+CONTRACT_TERMS_REASON_AUTO_UPGRADE: ContractTermsReason
+CONTRACT_TERMS_REASON_PROJECTION: ContractTermsReason
+CONTRACT_TERMS_REASON_BACKFILL: ContractTermsReason
+CONTRACT_TERMS_SYNC_STATUS_UNSPECIFIED: ContractTermsSyncStatus
+CONTRACT_TERMS_SYNC_STATUS_PENDING: ContractTermsSyncStatus
+CONTRACT_TERMS_SYNC_STATUS_SYNCED: ContractTermsSyncStatus
+CONTRACT_TERMS_SYNC_STATUS_FAILED: ContractTermsSyncStatus
+CONTRACT_TERMS_SYNC_STATUS_SUPERSEDED: ContractTermsSyncStatus
 
 class GetBillingCatalogRequest(_message.Message):
     __slots__ = ("version",)
@@ -614,3 +656,113 @@ class UpdateSupportWorkspaceBillingAccountResponse(_message.Message):
     dry_run: bool
     warnings: _containers.RepeatedScalarFieldContainer[str]
     def __init__(self, account: _Optional[_Union[SupportBillingAccount, _Mapping]] = ..., dry_run: bool = ..., warnings: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class GetEnvironmentEntitlementsRequest(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
+
+class GetEnvironmentEntitlementsResponse(_message.Message):
+    __slots__ = ("recorded", "terms_version", "catalog_version", "effective_from", "plans", "add_ons", "entitlements")
+    RECORDED_FIELD_NUMBER: _ClassVar[int]
+    TERMS_VERSION_FIELD_NUMBER: _ClassVar[int]
+    CATALOG_VERSION_FIELD_NUMBER: _ClassVar[int]
+    EFFECTIVE_FROM_FIELD_NUMBER: _ClassVar[int]
+    PLANS_FIELD_NUMBER: _ClassVar[int]
+    ADD_ONS_FIELD_NUMBER: _ClassVar[int]
+    ENTITLEMENTS_FIELD_NUMBER: _ClassVar[int]
+    recorded: bool
+    terms_version: int
+    catalog_version: int
+    effective_from: str
+    plans: _containers.RepeatedCompositeFieldContainer[LinePlan]
+    add_ons: _containers.RepeatedScalarFieldContainer[str]
+    entitlements: _containers.RepeatedCompositeFieldContainer[EntitlementValue]
+    def __init__(self, recorded: bool = ..., terms_version: _Optional[int] = ..., catalog_version: _Optional[int] = ..., effective_from: _Optional[str] = ..., plans: _Optional[_Iterable[_Union[LinePlan, _Mapping]]] = ..., add_ons: _Optional[_Iterable[str]] = ..., entitlements: _Optional[_Iterable[_Union[EntitlementValue, _Mapping]]] = ...) -> None: ...
+
+class EntitlementValue(_message.Message):
+    __slots__ = ("key", "display_name", "kind", "enabled", "quantity", "unlimited", "scalar_value", "on_exceed", "source")
+    KEY_FIELD_NUMBER: _ClassVar[int]
+    DISPLAY_NAME_FIELD_NUMBER: _ClassVar[int]
+    KIND_FIELD_NUMBER: _ClassVar[int]
+    ENABLED_FIELD_NUMBER: _ClassVar[int]
+    QUANTITY_FIELD_NUMBER: _ClassVar[int]
+    UNLIMITED_FIELD_NUMBER: _ClassVar[int]
+    SCALAR_VALUE_FIELD_NUMBER: _ClassVar[int]
+    ON_EXCEED_FIELD_NUMBER: _ClassVar[int]
+    SOURCE_FIELD_NUMBER: _ClassVar[int]
+    key: str
+    display_name: str
+    kind: EntitlementKind
+    enabled: bool
+    quantity: int
+    unlimited: bool
+    scalar_value: str
+    on_exceed: OnExceed
+    source: EntitlementSource
+    def __init__(self, key: _Optional[str] = ..., display_name: _Optional[str] = ..., kind: _Optional[_Union[EntitlementKind, str]] = ..., enabled: bool = ..., quantity: _Optional[int] = ..., unlimited: bool = ..., scalar_value: _Optional[str] = ..., on_exceed: _Optional[_Union[OnExceed, str]] = ..., source: _Optional[_Union[EntitlementSource, str]] = ...) -> None: ...
+
+class ListSupportContractTermsRequest(_message.Message):
+    __slots__ = ("environment_id", "page_size", "page_token")
+    ENVIRONMENT_ID_FIELD_NUMBER: _ClassVar[int]
+    PAGE_SIZE_FIELD_NUMBER: _ClassVar[int]
+    PAGE_TOKEN_FIELD_NUMBER: _ClassVar[int]
+    environment_id: str
+    page_size: int
+    page_token: str
+    def __init__(self, environment_id: _Optional[str] = ..., page_size: _Optional[int] = ..., page_token: _Optional[str] = ...) -> None: ...
+
+class ListSupportContractTermsResponse(_message.Message):
+    __slots__ = ("environment_id", "contract_id", "current_version", "terms", "next_page_token")
+    ENVIRONMENT_ID_FIELD_NUMBER: _ClassVar[int]
+    CONTRACT_ID_FIELD_NUMBER: _ClassVar[int]
+    CURRENT_VERSION_FIELD_NUMBER: _ClassVar[int]
+    TERMS_FIELD_NUMBER: _ClassVar[int]
+    NEXT_PAGE_TOKEN_FIELD_NUMBER: _ClassVar[int]
+    environment_id: str
+    contract_id: str
+    current_version: int
+    terms: _containers.RepeatedCompositeFieldContainer[SupportContractTerms]
+    next_page_token: str
+    def __init__(self, environment_id: _Optional[str] = ..., contract_id: _Optional[str] = ..., current_version: _Optional[int] = ..., terms: _Optional[_Iterable[_Union[SupportContractTerms, _Mapping]]] = ..., next_page_token: _Optional[str] = ...) -> None: ...
+
+class SupportContractTerms(_message.Message):
+    __slots__ = ("terms_id", "version", "reason", "sync_status", "effective_from", "effective_until", "catalog_version", "state", "audit_available", "actor_type", "actor_id", "note", "change_ops", "changes")
+    TERMS_ID_FIELD_NUMBER: _ClassVar[int]
+    VERSION_FIELD_NUMBER: _ClassVar[int]
+    REASON_FIELD_NUMBER: _ClassVar[int]
+    SYNC_STATUS_FIELD_NUMBER: _ClassVar[int]
+    EFFECTIVE_FROM_FIELD_NUMBER: _ClassVar[int]
+    EFFECTIVE_UNTIL_FIELD_NUMBER: _ClassVar[int]
+    CATALOG_VERSION_FIELD_NUMBER: _ClassVar[int]
+    STATE_FIELD_NUMBER: _ClassVar[int]
+    AUDIT_AVAILABLE_FIELD_NUMBER: _ClassVar[int]
+    ACTOR_TYPE_FIELD_NUMBER: _ClassVar[int]
+    ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
+    NOTE_FIELD_NUMBER: _ClassVar[int]
+    CHANGE_OPS_FIELD_NUMBER: _ClassVar[int]
+    CHANGES_FIELD_NUMBER: _ClassVar[int]
+    terms_id: str
+    version: int
+    reason: ContractTermsReason
+    sync_status: ContractTermsSyncStatus
+    effective_from: str
+    effective_until: str
+    catalog_version: int
+    state: SupportBillingState
+    audit_available: bool
+    actor_type: str
+    actor_id: str
+    note: str
+    change_ops: _struct_pb2.Struct
+    changes: _containers.RepeatedCompositeFieldContainer[EntitlementChange]
+    def __init__(self, terms_id: _Optional[str] = ..., version: _Optional[int] = ..., reason: _Optional[_Union[ContractTermsReason, str]] = ..., sync_status: _Optional[_Union[ContractTermsSyncStatus, str]] = ..., effective_from: _Optional[str] = ..., effective_until: _Optional[str] = ..., catalog_version: _Optional[int] = ..., state: _Optional[_Union[SupportBillingState, _Mapping]] = ..., audit_available: bool = ..., actor_type: _Optional[str] = ..., actor_id: _Optional[str] = ..., note: _Optional[str] = ..., change_ops: _Optional[_Union[_struct_pb2.Struct, _Mapping]] = ..., changes: _Optional[_Iterable[_Union[EntitlementChange, _Mapping]]] = ...) -> None: ...
+
+class EntitlementChange(_message.Message):
+    __slots__ = ("key", "before", "after")
+    KEY_FIELD_NUMBER: _ClassVar[int]
+    BEFORE_FIELD_NUMBER: _ClassVar[int]
+    AFTER_FIELD_NUMBER: _ClassVar[int]
+    key: str
+    before: EntitlementValue
+    after: EntitlementValue
+    def __init__(self, key: _Optional[str] = ..., before: _Optional[_Union[EntitlementValue, _Mapping]] = ..., after: _Optional[_Union[EntitlementValue, _Mapping]] = ...) -> None: ...
