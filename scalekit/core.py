@@ -445,9 +445,9 @@ class CoreClient:
 
         A non-empty dictionary you assign counts as freshly fetched: it is used for
         10 minutes and then replaced by the environment's keys, like any fetched set.
-        Entries added to this dictionary in place before the first fetch count the
-        same way; entries added after a fetch stay only until the next refresh
-        replaces the set. An assignment made while a fetch is in progress may be
+        Entries added to this dictionary in place while no fetched or assigned keys
+        are cached count the same way, from the next lookup; entries added after a
+        fetch stay only until the next refresh replaces the set. An assignment made while a fetch is in progress may be
         replaced by that fetch's result.
 
         Example:

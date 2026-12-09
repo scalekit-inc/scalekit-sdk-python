@@ -484,13 +484,15 @@ class TestJwksCache(unittest.TestCase):
 
     # --- concurrency ---
 
-    def _hold_fetch(self, outcome):
+    def _hold_fetch(self, outcome, hold_s=5.0):
+        # hold_s=None holds the fetch until release is set: the test must then
+        # set it in a finally block.
         release = threading.Event()
         started = threading.Event()
 
         def fake_get(*args, **kwargs):
             started.set()
-            release.wait(5)
+            release.wait(hold_s)
             if isinstance(outcome, Exception):
                 raise outcome
             return outcome
@@ -609,7 +611,9 @@ class TestJwksCache(unittest.TestCase):
         self.assertEqual(self.get.call_count, 1)
 
     def test_concurrent_failed_first_fetch_is_shared(self):
-        started, release = self._hold_fetch(requests.exceptions.ConnectionError("down"))
+        started, release = self._hold_fetch(
+            requests.exceptions.ConnectionError("down"), hold_s=None
+        )
         token = self.k1.sign()
         joined = threading.Semaphore(0)
 
@@ -618,14 +622,17 @@ class TestJwksCache(unittest.TestCase):
                 joined.release()  # this caller now waits on the shared fetch
                 return super().result(timeout)
 
-        with patch("scalekit.core.Future", CountingFuture), ThreadPoolExecutor(
-            max_workers=20
-        ) as pool:
+        with (
+            patch("scalekit.core.Future", CountingFuture),
+            ThreadPoolExecutor(max_workers=20) as pool,
+        ):
             futures = [pool.submit(self.claims, token) for _ in range(20)]
-            self.assertTrue(started.wait(5))
-            for _ in range(19):  # every other caller joined before the fetch fails
-                self.assertTrue(joined.acquire(timeout=5))
-            release.set()
+            try:
+                self.assertTrue(started.wait(5))
+                for _ in range(19):  # every other caller joins before the fetch fails
+                    self.assertTrue(joined.acquire(timeout=5))
+            finally:
+                release.set()
             errors = [f.exception(5) for f in futures]
         self.assertTrue(all(isinstance(e, ScalekitException) for e in errors))
         self.assertEqual(self.get.call_count, 1)
