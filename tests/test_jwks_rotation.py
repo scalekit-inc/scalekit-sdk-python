@@ -301,6 +301,15 @@ class TestJwksCache(unittest.TestCase):
         with self.assertRaises(ScalekitSigningKeyNotFoundException):
             self.claims(self.k1.sign())
         self.assertEqual(self.core.keys, {})
+        self.assertEqual(self.get.call_count, 1)
+        # Nothing was cached: the next validation fetches again, and a key that
+        # has appeared since is used.
+        with self.assertRaises(ScalekitSigningKeyNotFoundException):
+            self.claims(self.k1.sign())
+        self.assertEqual(self.get.call_count, 2)
+        self.serve(self.k1)
+        self.assertEqual(self.claims(self.k1.sign())["sub"], "user_1")
+        self.assertEqual(self.get.call_count, 3)
 
     # --- fetch failures ---
 
@@ -533,6 +542,36 @@ class TestJwksCache(unittest.TestCase):
             self.assertTrue(all(f.result()["sub"] == "user_1" for f in done))
             release.set()
             self.assertEqual(starter.result(5)["sub"], "user_1")
+        self.assertEqual(self.get.call_count, 2)
+
+    def test_cooldown_blocked_miss_sees_refresh_that_just_completed(self):
+        # B skips the scheduled refresh A started, misses the new kid on the old
+        # set, and A's refresh completes before B's refetch, which the cooldown
+        # then blocks. B must find the kid in the refreshed set.
+        self.serve(self.k1)
+        self.claims(self.k1.sign())
+        self.clock.advance(_JWKS_TTL_S)
+        started, release = self._hold_fetch(_response([self.k1.jwk(), self.k2.jwk()]))
+        real_refresh = self.core._refresh_jwks
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            starter = pool.submit(self.claims, self.k1.sign())
+            self.assertTrue(started.wait(5))
+
+            forced_calls = []
+
+            def refresh_after_starter_finishes(**kwargs):
+                if kwargs.get("join_inflight", True):  # the unknown-kid refetch
+                    forced_calls.append(kwargs)
+                    self.assertNotIn("key-2", self.core.keys)  # B missed on the old set
+                    release.set()
+                    starter.result(5)
+                return real_refresh(**kwargs)
+
+            with patch.object(
+                self.core, "_refresh_jwks", side_effect=refresh_after_starter_finishes
+            ):
+                self.assertEqual(self.claims(self.k2.sign())["sub"], "user_1")
+        self.assertEqual(len(forced_calls), 1)
         self.assertEqual(self.get.call_count, 2)
 
     def test_unknown_kid_joins_inflight_scheduled_refresh(self):

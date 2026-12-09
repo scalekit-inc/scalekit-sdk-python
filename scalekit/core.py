@@ -551,7 +551,9 @@ class CoreClient:
             refreshed = self._refresh_jwks(respect_cooldown=True)
         except ScalekitException as exc:
             raise ScalekitSigningKeyNotFoundException(kid) from exc
-        key = refreshed.get(kid) if refreshed is not None else None
+        # No fetch started (cooldown): another caller may have refreshed the keys
+        # since the lookup above, so look again in the current set before failing.
+        key = (refreshed if refreshed is not None else self.keys).get(kid)
         if key is None:
             raise ScalekitSigningKeyNotFoundException(kid)
         return key
@@ -569,7 +571,8 @@ class CoreClient:
 
         A response with no usable key never replaces a non-empty cached set: it is
         a failed refresh (``ScalekitException``) and the cached keys stay. With
-        nothing cached, the empty set is stored.
+        nothing cached, nothing is cached: the fetch time is not recorded, so the
+        next call fetches again.
 
         Returns:
             The new key set, or ``None`` when no fetch was started or joined.
@@ -615,7 +618,8 @@ class CoreClient:
             with self._jwks_lock:
                 if outcome is None:
                     self._jwks_keys = keys
-                    self._jwks_fetched_at = self._clock()
+                    # An empty set is not a cache entry: the next call fetches again.
+                    self._jwks_fetched_at = self._clock() if keys else None
                 self._jwks_inflight = None
             if outcome is None:
                 future.set_result(keys)
