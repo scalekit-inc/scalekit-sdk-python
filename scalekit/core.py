@@ -221,7 +221,13 @@ def _rsa_signing_key_pem(entry: object) -> str | None:
         return None
     try:
         key = jwt.PyJWK.from_dict(entry, algorithm="RS256").key
-    except (jwt.exceptions.PyJWKError, jwt.exceptions.InvalidKeyError, ValueError, TypeError, KeyError):
+    except (
+        jwt.exceptions.PyJWKError,
+        jwt.exceptions.InvalidKeyError,
+        ValueError,
+        TypeError,
+        KeyError,
+    ):
         return None
     if not isinstance(key, RSAPublicKey):
         return None
@@ -435,8 +441,12 @@ class CoreClient:
     def keys(self) -> dict[str, str]:
         """The cached signing keys of the environment, as ``{kid: PEM public key}``.
 
-        The dictionary is replaced, not changed, when the keys are refreshed. Assigning
-        a non-empty dictionary seeds the cache and counts as a fresh fetch.
+        The dictionary is replaced, not changed, when the keys are refreshed.
+
+        Keys you supply, by assigning a non-empty dictionary or by adding entries to
+        this one, count as freshly fetched: they are used for 10 minutes and then
+        replaced by the environment's keys, like any fetched set. An assignment made
+        while a fetch is in progress may be replaced by that fetch's result.
 
         Example:
             >>> client.core_client.get_jwks()
@@ -491,9 +501,15 @@ class CoreClient:
         with self._jwks_lock:
             fetched_at = self._jwks_fetched_at
             have_keys = bool(self.keys)
+            if fetched_at is None and have_keys:
+                # Keys put into `keys` in place (`keys[kid] = pem`) without a
+                # fetch: treat them as freshly fetched, as an assignment is, so
+                # the cache never ignores keys the caller supplied.
+                self._jwks_fetched_at = self._clock()
+                return
         if fetched_at is not None and self._clock() - fetched_at < _JWKS_TTL_S:
             return
-        if fetched_at is None or not have_keys:
+        if not have_keys:
             # Nothing to fall back on: fail exactly as a first fetch always has.
             self._refresh_jwks(respect_cooldown=False)
             return
@@ -543,6 +559,10 @@ class CoreClient:
         no fetch starts within the cooldown of the last attempt and ``None`` is
         returned.
 
+        A response with no usable key never replaces a non-empty cached set: it is
+        a failed refresh (``ScalekitException``) and the cached keys stay. With
+        nothing cached, the empty set is stored.
+
         Returns:
             The new key set, or ``None`` when the cooldown prevented a fetch.
         """
@@ -552,16 +572,29 @@ class CoreClient:
             if future is None:
                 now = self._clock()
                 last = self._jwks_last_attempt
-                if respect_cooldown and last is not None and now - last < _JWKS_REFETCH_COOLDOWN_S:
+                if (
+                    respect_cooldown
+                    and last is not None
+                    and now - last < _JWKS_REFETCH_COOLDOWN_S
+                ):
                     return None
                 future = Future()
                 self._jwks_inflight = future
                 self._jwks_last_attempt = now
         if not leader:
             return future.result()
-        outcome: BaseException | None = ScalekitException("Fetching the signing keys was interrupted.")
+        outcome: BaseException | None = ScalekitException(
+            "Fetching the signing keys was interrupted."
+        )
         try:
             keys = self._fetch_jwks()
+            if not keys and self.keys:
+                # Most likely a broken response, not a real revocation of every
+                # key: keep the cached set (callers treat this as a failed refresh).
+                raise ScalekitException(
+                    "The signing-key endpoint returned no usable key; "
+                    "keeping the cached keys."
+                )
             outcome = None
         except Exception as exc:
             outcome = exc
@@ -578,7 +611,7 @@ class CoreClient:
                 future.set_result(keys)
             else:
                 future.set_exception(outcome)
-        logger.info("Fetched %d signing keys.", len(keys))
+        logger.debug("Fetched %d signing keys.", len(keys))
         return keys
 
     def _fetch_jwks(self) -> dict[str, str]:
@@ -590,7 +623,9 @@ class CoreClient:
                 timeout=DEFAULT_HTTP_TIMEOUT,
             )
         except requests.exceptions.Timeout as exp:
-            raise ScalekitServerException.promote(_as_gateway_timeout_response(exp)) from exp
+            raise ScalekitServerException.promote(
+                _as_gateway_timeout_response(exp)
+            ) from exp
         except requests.exceptions.RequestException as exp:
             raise ScalekitException(exp) from exp
         if not _is_success_status(response.status_code):
@@ -598,7 +633,9 @@ class CoreClient:
         try:
             body = json.loads(response.content)
         except ValueError as exp:
-            raise ScalekitException("The signing-key endpoint did not return JSON.") from exp
+            raise ScalekitException(
+                "The signing-key endpoint did not return JSON."
+            ) from exp
         entries = body.get("keys") if isinstance(body, dict) else None
         if not isinstance(entries, list):
             raise ScalekitException("The signing-key endpoint returned no 'keys' list.")
@@ -607,7 +644,10 @@ class CoreClient:
             kid = entry.get("kid") if isinstance(entry, dict) else None
             pem = _rsa_signing_key_pem(entry)
             if pem is None or not isinstance(kid, str) or not kid:
-                logger.debug("Skipping an unusable signing key (kid %r).", kid if isinstance(kid, str) else None)
+                logger.debug(
+                    "Skipping an unusable signing key (kid %r).",
+                    kid if isinstance(kid, str) else None,
+                )
                 continue
             keys.setdefault(kid, pem)
         return keys

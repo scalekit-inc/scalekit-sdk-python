@@ -102,7 +102,9 @@ class ScalekitValidateTokenFailureException(ScalekitException):
 _MAX_KID_IN_MESSAGE = 64
 
 
-class ScalekitSigningKeyNotFoundException(ScalekitValidateTokenFailureException, KeyError):
+class ScalekitSigningKeyNotFoundException(
+    ScalekitValidateTokenFailureException, KeyError
+):
     """Raised when a token's signing key is not in the environment's key set.
 
     The token's ``kid`` header names no key that the environment publishes, even
@@ -117,6 +119,8 @@ class ScalekitSigningKeyNotFoundException(ScalekitValidateTokenFailureException,
 
     Attributes:
         kid: The ``kid`` from the token header, or ``None`` when the header has none.
+            ``args[0]`` is the same ``kid`` (or ``"kid"`` when the header has none),
+            as on the ``KeyError`` that earlier versions raised.
 
     Example:
         >>> try:
@@ -126,20 +130,35 @@ class ScalekitSigningKeyNotFoundException(ScalekitValidateTokenFailureException,
     """
 
     def __init__(self, kid: str | None) -> None:
+        # ``args`` stays what the bare KeyError of earlier versions carried, so
+        # ``except KeyError as e: e.args[0]`` keeps working: the unknown kid, or
+        # the missing header name ``"kid"``.
+        super().__init__("kid" if kid is None else kid)
+        self.kid: str | None = kid
         if kid is None:
-            message = "The token header has no 'kid', so no signing key can be selected."
+            self._message = (
+                "The token header has no 'kid', so no signing key can be selected."
+            )
         else:
-            shown = kid if len(kid) <= _MAX_KID_IN_MESSAGE else kid[:_MAX_KID_IN_MESSAGE] + "..."
-            message = (
+            shown = (
+                kid
+                if len(kid) <= _MAX_KID_IN_MESSAGE
+                else kid[:_MAX_KID_IN_MESSAGE] + "..."
+            )
+            self._message = (
                 f"No signing key with kid {shown!r} in the environment's key set. "
                 "The key may have been rotated out, or the token was not issued by this environment."
             )
-        super().__init__(message)
-        self.kid: str | None = kid
 
     def __str__(self) -> str:
-        # KeyError.__str__ would wrap the message in quotes.
-        return str(self.args[0]) if self.args else ""
+        # A readable message, not KeyError's quoted repr of ``args[0]``.
+        return self._message
+
+    def __reduce__(
+        self,
+    ) -> tuple[type["ScalekitSigningKeyNotFoundException"], tuple[str | None]]:
+        # Rebuild from ``kid`` so pickle and copy round-trip.
+        return (type(self), (self.kid,))
 
 
 class ScalekitServerException(ScalekitException):

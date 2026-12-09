@@ -11,8 +11,10 @@ and the cache clock is a fake.
 """
 
 import base64
+import copy
 import json
 import logging
+import pickle
 import threading
 import time
 import unittest
@@ -185,6 +187,7 @@ class TestJwksCache(unittest.TestCase):
         self.assertIsInstance(exc, ScalekitValidateTokenFailureException)
         self.assertIsInstance(exc, ScalekitException)
         self.assertEqual(exc.kid, "key-2")
+        self.assertEqual(exc.args, ("key-2",))
         self.assertIn("key-2", str(exc))
         self.assertFalse(str(exc).startswith(("'", '"')))
         self.assertEqual(self.get.call_count, 2)
@@ -228,6 +231,7 @@ class TestJwksCache(unittest.TestCase):
             self.claims(token)
         self.assertIsInstance(ctx.exception, ScalekitSigningKeyNotFoundException)
         self.assertIsNone(ctx.exception.kid)
+        self.assertEqual(ctx.exception.args, ("kid",))
         self.assertEqual(self.get.call_count, 0)
 
     def test_long_kid_is_truncated_in_message(self):
@@ -346,6 +350,35 @@ class TestJwksCache(unittest.TestCase):
         self.assertEqual(self.get.call_count, 3)
         self.assertEqual(self.claims(self.k2.sign())["sub"], "user_1")
 
+    def test_scheduled_refresh_with_no_usable_key_keeps_stale_keys(self):
+        self.serve(self.k1)
+        self.claims(self.k1.sign())
+        self.clock.advance(_JWKS_TTL_S)
+        for body in ([], [{"kty": "oct", "kid": "key-1", "k": "c2VjcmV0"}]):
+            with self.subTest(body=body):
+                self.get.reset_mock()
+                self.get.return_value = _response(body)
+                with self.assertLogs("scalekit.core", level="WARNING"):
+                    self.assertEqual(self.claims(self.k1.sign())["sub"], "user_1")
+                self.assertEqual(self.get.call_count, 1)
+                self.assertEqual(self.core.keys, {"key-1": self.k1.public_pem})
+                # Counts as a failed refresh: the cooldown applies before a retry.
+                self.claims(self.k1.sign())
+                self.assertEqual(self.get.call_count, 1)
+                self.clock.advance(_JWKS_REFETCH_COOLDOWN_S)
+
+    def test_forced_refetch_with_no_usable_key_keeps_old_set_and_raises(self):
+        self.serve(self.k1)
+        self.claims(self.k1.sign())
+        self.clock.advance(_JWKS_REFETCH_COOLDOWN_S)
+        self.get.return_value = _response([])
+        with self.assertRaises(ScalekitSigningKeyNotFoundException) as ctx:
+            self.claims(self.k2.sign())
+        self.assertIsInstance(ctx.exception.__cause__, ScalekitException)
+        self.assertEqual(self.get.call_count, 2)
+        self.assertEqual(self.core.keys, {"key-1": self.k1.public_pem})
+        self.assertEqual(self.claims(self.k1.sign())["sub"], "user_1")
+
     def test_scheduled_refresh_error_status_keeps_stale_keys(self):
         self.serve(self.k1)
         self.claims(self.k1.sign())
@@ -360,6 +393,48 @@ class TestJwksCache(unittest.TestCase):
         self.core.keys = {"key-1": self.k1.public_pem}
         self.assertEqual(self.claims(self.k1.sign())["sub"], "user_1")
         self.get.assert_not_called()
+
+    def test_keys_seeded_in_place_skip_network(self):
+        for seed in ("item", "update"):
+            with self.subTest(seed=seed):
+                self.setUp()
+                self.get.side_effect = requests.exceptions.ConnectionError("down")
+                if seed == "item":
+                    self.core.keys["key-1"] = self.k1.public_pem
+                else:
+                    self.core.keys.update({"key-1": self.k1.public_pem})
+                self.assertEqual(self.claims(self.k1.sign())["sub"], "user_1")
+                self.assertEqual(self.claims(self.k1.sign())["sub"], "user_1")
+                self.assertEqual(self.get.call_count, 0)
+
+    def test_seeded_keys_are_refreshed_after_ttl(self):
+        self.core.keys["key-1"] = self.k1.public_pem
+        self.claims(self.k1.sign())
+        self.get.assert_not_called()
+        self.serve(self.k2)
+        self.clock.advance(_JWKS_TTL_S)
+        self.assertEqual(self.claims(self.k2.sign())["sub"], "user_1")
+        self.assertEqual(self.get.call_count, 1)
+        self.assertEqual(list(self.core.keys), ["key-2"])
+
+    def test_routine_refresh_logs_nothing_at_info(self):
+        self.serve(self.k1)
+        logger = logging.getLogger("scalekit.core")
+        records = []
+        handler = logging.Handler(level=logging.INFO)
+        handler.emit = records.append
+        logger.addHandler(handler)
+        previous = logger.level
+        logger.setLevel(logging.DEBUG)
+        try:
+            self.claims(self.k1.sign())
+            self.clock.advance(_JWKS_TTL_S)
+            self.claims(self.k1.sign())
+        finally:
+            logger.removeHandler(handler)
+            logger.setLevel(previous)
+        self.assertEqual(self.get.call_count, 2)
+        self.assertEqual(records, [])
 
     def test_preseeded_empty_keys_still_fetch(self):
         self.core.keys = {}
@@ -484,6 +559,27 @@ class TestSigningKeyNotFoundException(unittest.TestCase):
         self.assertIsInstance(exc, ScalekitValidateTokenFailureException)
         self.assertEqual(exc.kid, "kid-1")
         self.assertIn("kid-1", str(exc))
+
+    def test_args_match_the_old_key_error(self):
+        try:
+            raise ScalekitSigningKeyNotFoundException("kid-1")
+        except KeyError as e:
+            self.assertEqual(e.args[0], "kid-1")
+        self.assertEqual(ScalekitSigningKeyNotFoundException(None).args, ("kid",))
+
+    def test_pickle_and_copy_round_trip(self):
+        for kid in ("kid-1", None):
+            exc = ScalekitSigningKeyNotFoundException(kid)
+            for clone in (
+                pickle.loads(pickle.dumps(exc)),
+                copy.copy(exc),
+                copy.deepcopy(exc),
+            ):
+                with self.subTest(kid=kid, clone=type(clone)):
+                    self.assertIsInstance(clone, ScalekitSigningKeyNotFoundException)
+                    self.assertEqual(clone.kid, kid)
+                    self.assertEqual(clone.args, exc.args)
+                    self.assertEqual(str(clone), str(exc))
 
 
 if __name__ == "__main__":
