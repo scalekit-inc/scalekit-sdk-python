@@ -1,0 +1,8 @@
+kind: fixed
+body: |
+  Token validation now keeps working when the environment's signing key is rotated, without restarting the process. Before, the SDK fetched the signing keys once and kept them forever, so `validate_access_token`, `validate_access_token_and_get_claims`, `get_idp_initiated_login_claims` and `authenticate_with_code` rejected every token signed with a new key (with a `KeyError`), and kept accepting a key the environment had removed. The keys are now refreshed every 10 minutes, and fetched again once when a token names a key the SDK does not know (at most once every 30 seconds). A key the environment no longer publishes stops being accepted after the next refresh. If a scheduled refresh fails, the SDK keeps using the keys it already has, logs a warning on the `scalekit.core` logger and tries again after 30 seconds. A token whose key is still unknown, or that has no `kid`, raises `ScalekitSigningKeyNotFoundException`. It subclasses both `ScalekitValidateTokenFailureException` and `KeyError`, so existing `except KeyError` handlers keep working. Key-set entries the SDK cannot use, such as non-RSA keys, are skipped instead of failing the whole set. RS256 is still the only accepted algorithm.
+time: '2026-12-09T12:00:00+00:00'
+custom:
+  Breaking: 'No'
+  Ticket: SK-3798
+  Migration: ''

@@ -93,8 +93,53 @@ class ScalekitTriggerEventParseException(WebhookVerificationError):
 
 class ScalekitValidateTokenFailureException(ScalekitException):
     """ Exception raised for token validation failure """
-    def __init__(self, error):
+    def __init__(self, error: object) -> None:
         super().__init__(error)
+
+
+# Longest ``kid`` echoed into an error message. The value comes from an
+# unverified token header, so it is truncated before it reaches logs.
+_MAX_KID_IN_MESSAGE = 64
+
+
+class ScalekitSigningKeyNotFoundException(ScalekitValidateTokenFailureException, KeyError):
+    """Raised when a token's signing key is not in the environment's key set.
+
+    The token's ``kid`` header names no key that the environment publishes, even
+    after the SDK refetched the key set, or the token has no ``kid`` at all. This
+    happens for a token signed with a key that was rotated out, or for a forged
+    token.
+
+    It subclasses ``ScalekitValidateTokenFailureException`` and also ``KeyError``,
+    so code written for earlier versions, which raised a bare ``KeyError`` here,
+    keeps working. When the refetch itself failed, the fetch error is kept as
+    ``__cause__``.
+
+    Attributes:
+        kid: The ``kid`` from the token header, or ``None`` when the header has none.
+
+    Example:
+        >>> try:
+        ...     claims = client.validate_access_token_and_get_claims(token)
+        ... except ScalekitValidateTokenFailureException as exc:
+        ...     print("rejected:", exc)
+    """
+
+    def __init__(self, kid: str | None) -> None:
+        if kid is None:
+            message = "The token header has no 'kid', so no signing key can be selected."
+        else:
+            shown = kid if len(kid) <= _MAX_KID_IN_MESSAGE else kid[:_MAX_KID_IN_MESSAGE] + "..."
+            message = (
+                f"No signing key with kid {shown!r} in the environment's key set. "
+                "The key may have been rotated out, or the token was not issued by this environment."
+            )
+        super().__init__(message)
+        self.kid: str | None = kid
+
+    def __str__(self) -> str:
+        # KeyError.__str__ would wrap the message in quotes.
+        return str(self.args[0]) if self.args else ""
 
 
 class ScalekitServerException(ScalekitException):
