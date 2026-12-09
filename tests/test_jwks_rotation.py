@@ -18,7 +18,7 @@ import pickle
 import threading
 import time
 import unittest
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from unittest.mock import MagicMock, patch
 
 import jwt
@@ -514,6 +514,41 @@ class TestJwksCache(unittest.TestCase):
             release.set()
             results = [f.result(5) for f in futures]
         self.assertTrue(all(r["sub"] == "user_1" for r in results))
+        self.assertEqual(self.get.call_count, 2)
+
+    def test_scheduled_refresh_only_starter_waits(self):
+        self.serve(self.k1)
+        self.claims(self.k1.sign())
+        self.clock.advance(_JWKS_TTL_S)
+        started, release = self._hold_fetch(_response([self.k1.jwk()]))
+        token = self.k1.sign()
+        with ThreadPoolExecutor(max_workers=20) as pool:
+            starter = pool.submit(self.claims, token)
+            self.assertTrue(started.wait(5))
+            others = [pool.submit(self.claims, token) for _ in range(19)]
+            # The fetch is still held: every other thread finishes on the stale set.
+            done, not_done = wait(others, timeout=5)
+            self.assertEqual(len(not_done), 0)
+            self.assertFalse(starter.done())
+            self.assertTrue(all(f.result()["sub"] == "user_1" for f in done))
+            release.set()
+            self.assertEqual(starter.result(5)["sub"], "user_1")
+        self.assertEqual(self.get.call_count, 2)
+
+    def test_unknown_kid_joins_inflight_scheduled_refresh(self):
+        self.serve(self.k1)
+        self.claims(self.k1.sign())
+        self.clock.advance(_JWKS_TTL_S)
+        started, release = self._hold_fetch(_response([self.k1.jwk(), self.k2.jwk()]))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            starter = pool.submit(self.claims, self.k1.sign())
+            self.assertTrue(started.wait(5))
+            rotated = pool.submit(self.claims, self.k2.sign())
+            time.sleep(0.2)
+            self.assertFalse(rotated.done())  # waits for the fetch in flight
+            release.set()
+            self.assertEqual(rotated.result(5)["sub"], "user_1")
+            self.assertEqual(starter.result(5)["sub"], "user_1")
         self.assertEqual(self.get.call_count, 2)
 
     def test_concurrent_failed_first_fetch_is_shared(self):

@@ -481,7 +481,9 @@ class CoreClient:
         reused for 10 minutes. After that, the next call fetches them again and
         replaces the set, so a key the environment no longer publishes stops being
         trusted. Entries the SDK cannot use (not an RSA signing key for RS256, or
-        malformed) are skipped. Concurrent calls share one request.
+        malformed) are skipped. Concurrent calls share one request. While a
+        scheduled refresh is running, only the call that started it waits; other
+        calls return at once and keep using the cached keys.
 
         If a scheduled refresh fails while keys are cached, the cached keys stay in
         use, a warning is logged on the ``scalekit.core`` logger, and the refresh is
@@ -514,7 +516,10 @@ class CoreClient:
             self._refresh_jwks(respect_cooldown=False)
             return
         try:
-            self._refresh_jwks(respect_cooldown=True)
+            # Only the caller that starts this scheduled refresh waits for it;
+            # others keep validating with the cached keys, so a slow or hanging
+            # endpoint never stalls every validation.
+            self._refresh_jwks(respect_cooldown=True, join_inflight=False)
         except ScalekitException as exc:
             # Safe fallback: these keys were valid when fetched, and before key
             # rotation existed they were never refreshed at all. Revocation waits
@@ -551,24 +556,29 @@ class CoreClient:
             raise ScalekitSigningKeyNotFoundException(kid)
         return key
 
-    def _refresh_jwks(self, *, respect_cooldown: bool) -> dict[str, str] | None:
+    def _refresh_jwks(
+        self, *, respect_cooldown: bool, join_inflight: bool = True
+    ) -> dict[str, str] | None:
         """Fetches the key set and replaces the cache; concurrent callers share one fetch.
 
         A caller that finds a fetch in progress waits for it and gets its result or
-        its exception, whatever the cooldown. Otherwise, with ``respect_cooldown``,
-        no fetch starts within the cooldown of the last attempt and ``None`` is
-        returned.
+        its exception, whatever the cooldown; with ``join_inflight=False`` it returns
+        ``None`` at once instead (a scheduled refresh with cached keys to fall back
+        on). Otherwise, with ``respect_cooldown``, no fetch starts within the
+        cooldown of the last attempt and ``None`` is returned.
 
         A response with no usable key never replaces a non-empty cached set: it is
         a failed refresh (``ScalekitException``) and the cached keys stay. With
         nothing cached, the empty set is stored.
 
         Returns:
-            The new key set, or ``None`` when the cooldown prevented a fetch.
+            The new key set, or ``None`` when no fetch was started or joined.
         """
         with self._jwks_lock:
             future = self._jwks_inflight
             leader = future is None
+            if future is not None and not join_inflight:
+                return None
             if future is None:
                 now = self._clock()
                 last = self._jwks_last_attempt
