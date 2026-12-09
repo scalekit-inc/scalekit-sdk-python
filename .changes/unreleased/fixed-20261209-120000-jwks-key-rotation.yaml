@@ -1,0 +1,8 @@
+kind: fixed
+body: |
+  `client.validate_token`, `validate_access_token`, `validate_access_token_and_get_claims` and `get_idp_initiated_login_claims` now pick up a rotated signing key without an app restart, and stop accepting a key the environment no longer publishes at the next successful refresh. Keys are cached for 10 minutes and refetched once (at most every 30 seconds) for an unknown key ID; unusable keys are skipped, and while the keys endpoint is unreachable the cached keys stay in use. For a still-unknown key, `validate_access_token` returns `False` and the other methods raise `ScalekitSigningKeyNotFoundException`, a `KeyError` subclass; keys you assign to `client.core_client.keys` are also replaced after 10 minutes.
+time: '2026-12-09T12:00:00+00:00'
+custom:
+  Breaking: 'No'
+  Ticket: SK-3798
+  Migration: ''

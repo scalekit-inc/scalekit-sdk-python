@@ -406,9 +406,12 @@ class ScalekitClient:
             else:
                 jwt_options["verify_aud"] = False
         
-        self.core_client.get_jwks()
-        kid = jwt.get_unverified_header(token)["kid"]
-        key = self.core_client.keys[kid]
+        # The key is chosen by `kid`; the algorithm is pinned below and never
+        # read from the header. An unknown `kid` refetches the keys once (rate
+        # limited) before failing with ScalekitSigningKeyNotFoundException,
+        # which is also a KeyError.
+        kid = jwt.get_unverified_header(token).get("kid")
+        key = self.core_client._signing_key(kid)
 
         decode_opts = {
             "verify_iss": jwt_options.pop("verify_iss", False),
