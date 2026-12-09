@@ -18,7 +18,7 @@ import pickle
 import threading
 import time
 import unittest
-from concurrent.futures import ThreadPoolExecutor, wait
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from unittest.mock import MagicMock, patch
 
 import jwt
@@ -590,13 +590,41 @@ class TestJwksCache(unittest.TestCase):
             self.assertEqual(starter.result(5)["sub"], "user_1")
         self.assertEqual(self.get.call_count, 2)
 
+    def test_first_fetch_uses_keys_another_caller_just_fetched(self):
+        # This caller saw an empty cache; another caller's first fetch finished
+        # before this one started its own. It must use those keys, not fetch
+        # again (here the second request would fail).
+        self.serve(self.k1)
+        real_refresh = self.core._refresh_jwks
+
+        def other_caller_fetches_first(**kwargs):
+            real_refresh(respect_cooldown=False)
+            self.get.side_effect = requests.exceptions.ConnectionError("down")
+            return real_refresh(**kwargs)
+
+        with patch.object(
+            self.core, "_refresh_jwks", side_effect=other_caller_fetches_first
+        ):
+            self.assertEqual(self.claims(self.k1.sign())["sub"], "user_1")
+        self.assertEqual(self.get.call_count, 1)
+
     def test_concurrent_failed_first_fetch_is_shared(self):
         started, release = self._hold_fetch(requests.exceptions.ConnectionError("down"))
         token = self.k1.sign()
-        with ThreadPoolExecutor(max_workers=20) as pool:
+        joined = threading.Semaphore(0)
+
+        class CountingFuture(Future):
+            def result(self, timeout=None):
+                joined.release()  # this caller now waits on the shared fetch
+                return super().result(timeout)
+
+        with patch("scalekit.core.Future", CountingFuture), ThreadPoolExecutor(
+            max_workers=20
+        ) as pool:
             futures = [pool.submit(self.claims, token) for _ in range(20)]
-            started.wait(5)
-            time.sleep(0.2)
+            self.assertTrue(started.wait(5))
+            for _ in range(19):  # every other caller joined before the fetch fails
+                self.assertTrue(joined.acquire(timeout=5))
             release.set()
             errors = [f.exception(5) for f in futures]
         self.assertTrue(all(isinstance(e, ScalekitException) for e in errors))

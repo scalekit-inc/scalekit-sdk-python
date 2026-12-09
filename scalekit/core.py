@@ -443,10 +443,12 @@ class CoreClient:
 
         The dictionary is replaced, not changed, when the keys are refreshed.
 
-        Keys you supply, by assigning a non-empty dictionary or by adding entries to
-        this one, count as freshly fetched: they are used for 10 minutes and then
-        replaced by the environment's keys, like any fetched set. An assignment made
-        while a fetch is in progress may be replaced by that fetch's result.
+        A non-empty dictionary you assign counts as freshly fetched: it is used for
+        10 minutes and then replaced by the environment's keys, like any fetched set.
+        Entries added to this dictionary in place before the first fetch count the
+        same way; entries added after a fetch stay only until the next refresh
+        replaces the set. An assignment made while a fetch is in progress may be
+        replaced by that fetch's result.
 
         Example:
             >>> client.core_client.get_jwks()
@@ -513,7 +515,7 @@ class CoreClient:
             return
         if not have_keys:
             # Nothing to fall back on: fail exactly as a first fetch always has.
-            self._refresh_jwks(respect_cooldown=False)
+            self._refresh_jwks(respect_cooldown=False, only_if_empty=True)
             return
         try:
             # Only the caller that starts this scheduled refresh waits for it;
@@ -559,7 +561,11 @@ class CoreClient:
         return key
 
     def _refresh_jwks(
-        self, *, respect_cooldown: bool, join_inflight: bool = True
+        self,
+        *,
+        respect_cooldown: bool,
+        join_inflight: bool = True,
+        only_if_empty: bool = False,
     ) -> dict[str, str] | None:
         """Fetches the key set and replaces the cache; concurrent callers share one fetch.
 
@@ -567,7 +573,10 @@ class CoreClient:
         its exception, whatever the cooldown; with ``join_inflight=False`` it returns
         ``None`` at once instead (a scheduled refresh with cached keys to fall back
         on). Otherwise, with ``respect_cooldown``, no fetch starts within the
-        cooldown of the last attempt and ``None`` is returned.
+        cooldown of the last attempt and ``None`` is returned. With
+        ``only_if_empty`` (a first fetch), no fetch starts if keys were cached since
+        the caller looked, for example by another caller's first fetch; ``None`` is
+        returned.
 
         A response with no usable key never replaces a non-empty cached set: it is
         a failed refresh (``ScalekitException``) and the cached keys stay. With
@@ -583,6 +592,8 @@ class CoreClient:
             if future is not None and not join_inflight:
                 return None
             if future is None:
+                if only_if_empty and self.keys:
+                    return None
                 now = self._clock()
                 last = self._jwks_last_attempt
                 if (
