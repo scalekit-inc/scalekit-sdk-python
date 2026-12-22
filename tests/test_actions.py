@@ -1695,8 +1695,8 @@ class TestActionsMcpInstance(BaseTest):
             description="Test config for MCP instance tests",
             connection_tool_mappings=[
                 McpConfigConnectionToolMapping(
-                    connection_name=TestActionsMcpConnectedAccounts.MCP_CONNECTION_NAME,
-                    tools=TestActionsMcpConnectedAccounts.MCP_TOOLS,
+                    connection_name=TestActionsMcpConfig.MCP_CONNECTION_NAME,
+                    tools=TestActionsMcpConfig.MCP_TOOLS,
                 )
             ],
         )
