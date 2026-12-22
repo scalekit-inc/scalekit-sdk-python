@@ -22,6 +22,8 @@ class TestSessions(BaseTest):
         )
         org_response = self.scalekit_client.organization.create_organization(organization=org)
         self.org_id = org_response[0].organization.id
+        # unittest skips tearDown when setUp fails, but still runs cleanups
+        self.delete_later(self.scalekit_client.organization.delete_organization, organization_id=self.org_id)
 
         # Create a test user
         user_profile = CreateUserProfile(
@@ -31,7 +33,7 @@ class TestSessions(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )

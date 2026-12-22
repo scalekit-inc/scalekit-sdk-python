@@ -30,6 +30,14 @@ class TestConnectedAccounts(BaseTest):
         auth_details = AuthorizationDetails(oauth_token=oauth_token)
         return CreateConnectedAccount(authorization_details=auth_details)
 
+    def _delete_later(self, identifier):
+        """ Delete the connected account after the test, even if the test fails """
+        self.delete_later(
+            self.scalekit_client.connected_accounts.delete_connected_account,
+            connector=self.test_connector,
+            identifier=identifier,
+        )
+
     def test_list_connected_accounts(self):
         """ Method to test list connected accounts """
         response = self.scalekit_client.connected_accounts.list_connected_accounts()
@@ -116,6 +124,8 @@ class TestConnectedAccounts(BaseTest):
         """ Method to test create connected account with OAuth """
         connected_account = self._create_oauth_connected_account()
         
+        self._delete_later(self.test_identifier)
+        
         response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=self.test_identifier,
@@ -132,6 +142,7 @@ class TestConnectedAccounts(BaseTest):
         connected_account = self._create_oauth_connected_account()
         
         static_identifier = f"static_{self.test_identifier}"
+        self._delete_later(static_identifier)
         response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=static_identifier,
@@ -148,6 +159,7 @@ class TestConnectedAccounts(BaseTest):
         get_identifier = f"get_test_{self.test_identifier}"
         
         # First create a connected account
+        self._delete_later(get_identifier)
         create_response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=get_identifier,
@@ -171,6 +183,7 @@ class TestConnectedAccounts(BaseTest):
         update_identifier = f"update_test_{self.test_identifier}"
         
         # First create a connected account
+        self._delete_later(update_identifier)
         create_response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=update_identifier,
@@ -206,6 +219,7 @@ class TestConnectedAccounts(BaseTest):
         magic_link_identifier = f"magic_link_test_{self.test_identifier}"
         
         # First create a connected account
+        self._delete_later(magic_link_identifier)
         create_response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=magic_link_identifier,
@@ -229,6 +243,7 @@ class TestConnectedAccounts(BaseTest):
         delete_identifier = f"delete_test_{self.test_identifier}"
         
         # First create a connected account
+        self._delete_later(delete_identifier)
         create_response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=delete_identifier,
@@ -250,6 +265,7 @@ class TestConnectedAccounts(BaseTest):
         update_identifier = f"update_with_id_test_{self.test_identifier}"
         
         # First create a connected account
+        self._delete_later(update_identifier)
         create_response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=update_identifier,
@@ -287,6 +303,7 @@ class TestConnectedAccounts(BaseTest):
         get_identifier = f"get_with_id_test_{self.test_identifier}"
         
         # First create a connected account
+        self._delete_later(get_identifier)
         create_response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=get_identifier,
@@ -313,6 +330,7 @@ class TestConnectedAccounts(BaseTest):
         magic_link_identifier = f"magic_link_with_id_test_{self.test_identifier}"
         
         # First create a connected account
+        self._delete_later(magic_link_identifier)
         create_response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=magic_link_identifier,
@@ -338,6 +356,7 @@ class TestConnectedAccounts(BaseTest):
         delete_identifier = f"delete_with_id_test_{self.test_identifier}"
         
         # First create a connected account
+        self._delete_later(delete_identifier)
         create_response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=delete_identifier,
@@ -361,6 +380,7 @@ class TestConnectedAccounts(BaseTest):
         compat_identifier = f"compat_test_{self.test_identifier}"
         
         # Test create (no connected_account_id parameter in create, so this is just baseline)
+        self._delete_later(compat_identifier)
         create_response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,
             identifier=compat_identifier,
@@ -410,7 +430,8 @@ class TestConnectedAccounts(BaseTest):
     def test_get_or_create_connected_account_idempotency(self):
         """ Method to test idempotency of get_or_create_connected_account """
         connected_account = self._create_oauth_connected_account()
-        idempotent_identifier = f"idempotent_test_{self.faker.unique.random_number()}"
+        idempotent_identifier = f"idempotent_test_{self.faker.uuid4()}"
+        self._delete_later(idempotent_identifier)
 
         # First call to create
         first_response = self.scalekit_client.actions.get_or_create_connected_account(
@@ -450,6 +471,8 @@ class TestConnectedAccounts(BaseTest):
         })
 
         connected_account = CreateConnectedAccount(authorization_details=auth_details, api_config=api_config)
+
+        self._delete_later(self.test_identifier)
 
         response = self.scalekit_client.connected_accounts.create_connected_account(
             connector=self.test_connector,

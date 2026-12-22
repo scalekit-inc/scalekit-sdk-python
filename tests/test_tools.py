@@ -35,7 +35,7 @@ class TestTools(BaseTest):
         self.faker = Faker()
         self.test_identifier = "avinash-test"
         self.test_provider = "TEST_PROVIDER"
-        self.test_tool_name = f"test_tool_{self.faker.unique.random_number()}"
+        self.test_tool_name = f"test_tool_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         self.test_schema_version = "1"
         self.test_tool_version = "1"
 

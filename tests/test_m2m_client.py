@@ -403,7 +403,19 @@ class TestM2MClient(BaseTest):
 
     def tearDown(self):
         # Cleanup code if needed
+        # Guard each step, so a failed client delete never leaks the org
+        errors = []
         if self.client_id:
-            self.scalekit_client.m2m_client.delete_organization_client(organization_id=self.org_id, client_id=self.client_id)
+            try:
+                self.scalekit_client.m2m_client.delete_organization_client(organization_id=self.org_id, client_id=self.client_id)
+            except ScalekitNotFoundException:
+                pass
+            except Exception as exp:
+                errors.append(exp)
         if self.org_id:
-            self.scalekit_client.organization.delete_organization(organization_id=self.org_id)
+            try:
+                self.scalekit_client.organization.delete_organization(organization_id=self.org_id)
+            except Exception as exp:
+                errors.append(exp)
+        if errors:
+            raise Exception(f"Errors during cleanup: {errors}")

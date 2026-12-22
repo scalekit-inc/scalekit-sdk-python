@@ -126,8 +126,21 @@ class TestDirectory(BaseTest):
 
     def tearDown(self):
         """ Method to clean up """
+        # Guard each step, so a failed directory cleanup never leaks the org
+        errors = []
         if self.dir_id:
-            self.scalekit_client.directory.disable_directory(organization_id=self.org_id, directory_id=self.dir_id)
-            self.scalekit_client.directory.delete_directory(organization_id=self.org_id, directory_id=self.dir_id)
+            for step in (self.scalekit_client.directory.disable_directory,
+                         self.scalekit_client.directory.delete_directory):
+                try:
+                    step(organization_id=self.org_id, directory_id=self.dir_id)
+                except ScalekitNotFoundException:
+                    pass
+                except Exception as exp:
+                    errors.append(exp)
         if self.org_id:
-            self.scalekit_client.organization.delete_organization(organization_id=self.org_id)
+            try:
+                self.scalekit_client.organization.delete_organization(organization_id=self.org_id)
+            except Exception as exp:
+                errors.append(exp)
+        if errors:
+            raise Exception(f"Errors during cleanup: {errors}")

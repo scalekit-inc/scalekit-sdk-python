@@ -369,6 +369,7 @@ class TestResourceClientCRUD(BaseTest):
             resource_id=TEST_RESOURCE_ID, client=ResourceClientProto(name=Faker().company())
         )
         client_id = create_response[0].client.client_id
+        self.client_id = client_id  # tearDown deletes it if the delete below fails
 
         response = self.scalekit_client.resources.delete_resource_client(
             resource_id=TEST_RESOURCE_ID, client_id=client_id

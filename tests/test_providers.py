@@ -245,6 +245,7 @@ class TestProviders(BaseTest):
         provider = create_resp.provider
         self.assertIsNotNone(provider)
         identifier = provider.identifier
+        self.created_identifier = identifier  # tearDown deletes it if an assert below fails
 
         # assert create response
         self.assertEqual(provider.description, "Integration test API Key MCP connector")
@@ -418,8 +419,9 @@ class TestNoAuthCustomProviderFlow(BaseTest):
 
     def tearDown(self):
         # Reverse order: connected account -> connection -> custom provider.
-        # Each guarded independently so one missing resource never masks the
+        # Each guarded independently so one failed delete never skips the
         # cleanup of the others.
+        errors = []
         if self.connection_name and self.account_identifier:
             try:
                 self.scalekit_client.actions.delete_connected_account(
@@ -428,6 +430,8 @@ class TestNoAuthCustomProviderFlow(BaseTest):
                 )
             except ScalekitNotFoundException:
                 pass
+            except Exception as exp:
+                errors.append(exp)
 
         if self.connection_id:
             # No high-level wrapper exists for deleting an environment/app
@@ -440,6 +444,8 @@ class TestNoAuthCustomProviderFlow(BaseTest):
                 )
             except ScalekitNotFoundException:
                 pass
+            except Exception as exp:
+                errors.append(exp)
 
         if self.provider_identifier:
             try:
@@ -448,8 +454,12 @@ class TestNoAuthCustomProviderFlow(BaseTest):
                 )
             except ScalekitNotFoundException:
                 pass
+            except Exception as exp:
+                errors.append(exp)
 
         super().tearDown()
+        if errors:
+            raise Exception(f"Errors during cleanup: {errors}")
 
     def test_no_auth_custom_provider_end_to_end(self):
         """Create a NO_AUTH custom provider, an app connection, and a

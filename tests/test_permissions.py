@@ -17,7 +17,7 @@ class TestPermissions(BaseTest):
         self.faker = Faker()
 
         # Always create a test organization for this test
-        org_display_name = f"Test Organization {self.faker.unique.random_number()}"
+        org_display_name = f"Test Organization {self.faker.unique.random_number(digits=10, fix_len=True)}"
         org = CreateOrganization(
             display_name=org_display_name,
             external_id=f"ext_{self.faker.uuid4()}"
@@ -27,7 +27,7 @@ class TestPermissions(BaseTest):
 
     def test_create_permission(self):
         """ Method to test create permission """
-        permission_name = f"test_permission_{self.faker.unique.random_number()}"
+        permission_name = f"test_permission_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         description = "Test permission for unit testing"
 
         permission = CreatePermission(
@@ -47,7 +47,7 @@ class TestPermissions(BaseTest):
     def test_get_permission(self):
         """ Method to test get permission by name """
         # First create a permission
-        permission_name = f"test_permission_{self.faker.unique.random_number()}"
+        permission_name = f"test_permission_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         
         permission = CreatePermission(
             name=permission_name,
@@ -84,7 +84,7 @@ class TestPermissions(BaseTest):
     def test_update_permission(self):
         """ Method to test update permission """
         # First create a permission
-        permission_name = f"test_permission_{self.faker.unique.random_number()}"
+        permission_name = f"test_permission_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         
         permission = CreatePermission(
             name=permission_name,
@@ -114,7 +114,7 @@ class TestPermissions(BaseTest):
     def test_delete_permission(self):
         """ Method to test delete permission """
         # First create a permission
-        permission_name = f"test_permission_{self.faker.unique.random_number()}"
+        permission_name = f"test_permission_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         
         permission = CreatePermission(
             name=permission_name,
@@ -122,6 +122,7 @@ class TestPermissions(BaseTest):
         )
         
         create_response = self.scalekit_client.permissions.create_permission(permission=permission)
+        self.delete_later(self.scalekit_client.permissions.delete_permission, permission_name=permission_name)
 
         # Delete the permission
         response = self.scalekit_client.permissions.delete_permission(permission_name=permission_name)
@@ -152,7 +153,7 @@ class TestPermissions(BaseTest):
     def test_add_permissions_to_role(self):
         """ Method to test adding permissions to a role """
         # Create a permission
-        self.permission_name = f"test_permission_{self.faker.unique.random_number()}"
+        self.permission_name = f"test_permission_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         permission = CreatePermission(
             name=self.permission_name,
             description="Permission for role testing"
@@ -185,7 +186,7 @@ class TestPermissions(BaseTest):
     def test_remove_permission_from_role(self):
         """ Method to test removing a permission from a role """
         # Create a permission
-        self.permission_name = f"test_permission_{self.faker.unique.random_number()}"
+        self.permission_name = f"test_permission_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         permission = CreatePermission(
             name=self.permission_name,
             description="Permission for role testing"
@@ -244,16 +245,15 @@ class TestPermissions(BaseTest):
         # Create multiple permissions
         permission_names = []
         for i in range(2):
-            permission_name = f"test_permission_{self.faker.unique.random_number()}"
+            permission_name = f"test_permission_{self.faker.unique.random_number(digits=10, fix_len=True)}"
             permission = CreatePermission(
                 name=permission_name,
                 description=f"Permission {i} for role testing"
             )
             self.scalekit_client.permissions.create_permission(permission=permission)
             permission_names.append(permission_name)
-
-        # Store first permission for cleanup
-        self.permission_name = permission_names[0]
+            # Runs after tearDown, so after the role that uses the permission is gone
+            self.delete_later(self.scalekit_client.permissions.delete_permission, permission_name=permission_name)
 
         # Create a role
         role_display_name = f"Test Role {self.faker.random_number(digits=8)}"
@@ -278,16 +278,9 @@ class TestPermissions(BaseTest):
         for perm_name in permission_names:
             self.assertIn(perm_name, role_permission_names)
 
-        # Clean up additional permissions
-        for perm_name in permission_names[1:]:
-            try:
-                self.scalekit_client.permissions.delete_permission(permission_name=perm_name)
-            except ScalekitNotFoundException:
-                pass
-
     def test_create_permission_duplicate_name(self):
         """ Method to test creating permission with duplicate name """
-        self.permission_name = f"test_permission_{self.faker.unique.random_number()}"
+        self.permission_name = f"test_permission_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         
         permission1 = CreatePermission(
             name=self.permission_name,
@@ -309,15 +302,16 @@ class TestPermissions(BaseTest):
     def tearDown(self):
         """ Method to clean up """
         errors = []
-        if self.permission_name:
-            try:
-                self.scalekit_client.permissions.delete_permission(permission_name=self.permission_name)
-            except Exception as exp:
-                errors.append(exp)
-
+        # Delete the role first: a permission still attached to a role may not delete
         if self.role_name:
             try:
                 self.scalekit_client.roles.delete_role(role_name=self.role_name)
+            except Exception as exp:
+                errors.append(exp)
+
+        if self.permission_name:
+            try:
+                self.scalekit_client.permissions.delete_permission(permission_name=self.permission_name)
             except Exception as exp:
                 errors.append(exp)
 
