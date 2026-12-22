@@ -34,7 +34,7 @@ class TestConnect(BaseTest):
         self.test_identifier = "default"
         self.test_tool_name = "gmail_fetch_mails"
         self.test_connection_name = "GMAIL"
-        self.test_basic_connection_name = "freshdesk-8"
+        self.test_basic_connection_name = "FRESHDESK"
 
         ca_response = self.scalekit_client.connect.get_connected_account(
             connection_name=self.test_connection_name,
@@ -1247,7 +1247,7 @@ class TestConnect(BaseTest):
         try:
             # First create a connected account with static auth
             create_result = self.scalekit_client.actions.create_connected_account(
-                connection_name=self.test_basic_connection_name,  # freshdesk-8
+                connection_name=self.test_basic_connection_name,  # FRESHDESK
                 identifier=test_id,
                 authorization_details=initial_static_auth_details
             )
@@ -1268,7 +1268,7 @@ class TestConnect(BaseTest):
 
             # Now update the connected account with new static auth details
             update_result = self.scalekit_client.actions.update_connected_account(
-                connection_name=self.test_basic_connection_name,  # freshdesk-8
+                connection_name=self.test_basic_connection_name,  # FRESHDESK
                 identifier=test_id,
                 authorization_details=updated_static_auth_details
             )
