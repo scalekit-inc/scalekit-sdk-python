@@ -5,4 +5,4 @@ time: '2026-12-22T17:00:00.000000+00:00'
 custom:
   Breaking: 'No'
   Ticket: INF-480
-  Migration: ''
+  Migration: 'If your project pins setuptools below 84.1.0, raise that pin to install this version.'
