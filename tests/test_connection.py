@@ -107,7 +107,8 @@ class TestConnection(BaseTest):
         self.assertIsNotNone(conn)
         self.assertEqual(conn.type, ConnectionType.OAUTH)
         self.assertEqual(conn.provider_key, "HUBSPOT")
-        self.assertTrue(conn.key_id.startswith("hubspot-"))
+        # The first HubSpot connection in an environment is named "hubspot"; later ones get a random suffix.
+        self.assertRegex(conn.key_id, r"^hubspot(-|$)")
         self.assertTrue(conn.enabled)
         self.assertIsNotNone(conn.oauth_config)
         self.assertIn("hubspot.com", conn.oauth_config.authorize_uri.value)
