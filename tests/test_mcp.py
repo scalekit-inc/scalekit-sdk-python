@@ -29,7 +29,7 @@ class TestMcp(BaseTest):
             description="Summarizes latest email and creates calendar event",
             connection_tool_mappings=[
                 McpConfigConnectionToolMapping(
-                    connection_name="MY_CALENDAR",
+                    connection_name="MYCALENDAR",
                     tools=[
                         "googlecalendar_create_event",
                         "googlecalendar_delete_event"
@@ -57,7 +57,7 @@ class TestMcp(BaseTest):
         del mcp_config.connection_tool_mappings[:]
         mcp_config.connection_tool_mappings.extend([
             McpConfigConnectionToolMapping(
-                connection_name="MY_CALENDAR",
+                connection_name="MYCALENDAR",
                 tools=[
                     "googlecalendar_create_event",
                     "googlecalendar_delete_event",
@@ -133,7 +133,7 @@ class TestMcp(BaseTest):
             )
             self.assertEqual(response[1].code().name, "OK")
             self.assertTrue(hasattr(response[0], 'connected_accounts'))
-            # Config has one connection (MY_CALENDAR) so expect one entry
+            # Config has one connection (MYCALENDAR) so expect one entry
             self.assertEqual(len(response[0].connected_accounts), 1)
             account = response[0].connected_accounts[0]
             self.assertTrue(hasattr(account, 'connection_name'))

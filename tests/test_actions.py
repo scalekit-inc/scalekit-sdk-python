@@ -1560,7 +1560,7 @@ class TestActionsMcpConfig(BaseTest):
 
     # Fixed seed data. Do not read it from whatever config the environment happens to
     # hold: on a clean environment that list is empty and the whole class skips.
-    MCP_CONNECTION_NAME = "MY_CALENDAR"
+    MCP_CONNECTION_NAME = "MYCALENDAR"
     MCP_TOOLS = ["googlecalendar_create_event", "googlecalendar_delete_event"]
 
     def setUp(self):
@@ -1678,12 +1678,12 @@ class TestActionsMcpConfig(BaseTest):
 class TestActionsMcpConnectedAccounts(BaseTest):
     """Tests for list_mcp_connected_accounts and create_session_token via the actions client.
 
-    Uses a fixed test identifier (john-doe-sdk-test) that has MY_CALENDAR connected.
+    Uses a fixed test identifier (john-doe-sdk-test) that has MYCALENDAR connected.
     A fresh MCP config is created in setUp and deleted in tearDown so every test
     gets a clean slate without duplicating create/delete boilerplate.
     """
 
-    MCP_CONNECTION_NAME = "MY_CALENDAR"
+    MCP_CONNECTION_NAME = "MYCALENDAR"
     MCP_TOOLS = ["googlecalendar_create_event", "googlecalendar_delete_event"]
     USER_IDENTIFIER = "john-doe-sdk-test"
 
@@ -1718,7 +1718,7 @@ class TestActionsMcpConnectedAccounts(BaseTest):
         )
         self.assertIsInstance(result, ListMcpConnectedAccountsResponse)
         self.assertTrue(hasattr(result, 'connected_accounts'))
-        # Config has exactly one connection (MY_CALENDAR)
+        # Config has exactly one connection (MYCALENDAR)
         self.assertEqual(len(result.connected_accounts), 1)
         account = result.connected_accounts[0]
         self.assertTrue(hasattr(account, 'connection_name'))
