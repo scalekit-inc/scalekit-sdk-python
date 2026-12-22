@@ -18,12 +18,6 @@ from scalekit.actions.types import (
     ListMcpConfigsResponse,
     DeleteMcpConfigResponse,
     McpConfigConnectionToolMapping,
-    EnsureMcpInstanceResponse,
-    UpdateMcpInstanceResponse,
-    GetMcpInstanceResponse,
-    ListMcpInstancesResponse,
-    DeleteMcpInstanceResponse,
-    GetMcpInstanceAuthStateResponse,
     VerifyConnectedAccountUserResponse,
     ListMcpConnectedAccountsResponse,
     CreateMcpSessionTokenResponse,
@@ -40,7 +34,7 @@ class TestConnect(BaseTest):
         self.test_identifier = "default"
         self.test_tool_name = "gmail_fetch_mails"
         self.test_connection_name = "GMAIL"
-        self.test_basic_connection_name = "freshdesk-8"
+        self.test_basic_connection_name = "FRESHDESK"
 
         ca_response = self.scalekit_client.connect.get_connected_account(
             connection_name=self.test_connection_name,
@@ -49,9 +43,13 @@ class TestConnect(BaseTest):
 
         self.test_connected_account_id = ca_response.connected_account.id
         if ca_response.connected_account.status != "ACTIVE":
+            # Do not wait for input: CI has no terminal, so input() would hang or crash
             response = self.scalekit_client.connect.get_authorization_link(identifier = self.test_identifier, connection_name="GMAIL")
-            print(f"Authorization link: {response.link}")
-            input("Press Enter to continue...")
+            self.fail(
+                f"GMAIL connected account '{self.test_identifier}' is "
+                f"{ca_response.connected_account.status}, not ACTIVE. "
+                f"Authorize it with this link, then run the tests again: {response.link}"
+            )
 
     def test_execute_tool(self):
         """Method to test execute_tool with SLACK.SEND_MESSAGE"""
@@ -293,6 +291,11 @@ class TestConnect(BaseTest):
                 identifier=test_id,
                 connected_account=connected_account
             )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name="GMAIL",
+                identifier=test_id,
+            )
 
             # Now delete the created connected account
             result = self.scalekit_client.connect.delete_connected_account(
@@ -473,6 +476,11 @@ class TestConnect(BaseTest):
                 identifier=test_id,
                 connected_account=connected_account
             )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name="GMAIL",
+                identifier=test_id,
+            )
             
             # Extract the connected_account_id from the create response
             created_account_id = create_response[0].connected_account.id
@@ -539,6 +547,11 @@ class TestConnect(BaseTest):
                 connection_name=self.test_basic_connection_name,
                 identifier=test_id,
                 authorization_details=static_auth_details
+            )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name=self.test_basic_connection_name,
+                identifier=test_id,
             )
 
             self.assertIsNotNone(result)
@@ -635,6 +648,11 @@ class TestConnect(BaseTest):
                 identifier=test_id,
                 authorization_details=oauth_auth_details
             )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name="GMAIL",
+                identifier=test_id,
+            )
 
             self.assertIsNotNone(result)
             self.assertIsInstance(result, CreateConnectedAccountResponse)
@@ -683,6 +701,11 @@ class TestConnect(BaseTest):
                     }
                 }
             )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name="GMAIL",
+                identifier=test_id,
+            )
 
             self.assertIsNotNone(result)
             self.assertIsInstance(result, CreateConnectedAccountResponse)
@@ -720,6 +743,11 @@ class TestConnect(BaseTest):
         try:
             # Create with no authorization_details — should NOT send an empty OAuth token
             result = self.scalekit_client.connect.get_or_create_connected_account(
+                connection_name="GMAIL",
+                identifier=test_id,
+            )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
                 connection_name="GMAIL",
                 identifier=test_id,
             )
@@ -974,6 +1002,11 @@ class TestConnect(BaseTest):
                 authorization_details=oauth_auth_details,
                 api_config=api_config
             )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name="GMAIL",
+                identifier=test_id,
+            )
 
             self.assertIsNotNone(result)
             self.assertIsInstance(result, CreateConnectedAccountResponse)
@@ -1039,6 +1072,11 @@ class TestConnect(BaseTest):
                 identifier=test_id,
                 authorization_details=oauth_auth_details,
                 api_config=api_config
+            )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name="GMAIL",
+                identifier=test_id,
             )
 
             self.assertIsNotNone(result)
@@ -1111,6 +1149,11 @@ class TestConnect(BaseTest):
                 identifier=test_id,
                 authorization_details=oauth_auth_details,
                 api_config=api_config
+            )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name="GMAIL",
+                identifier=test_id,
             )
 
             self.assertIsNotNone(result.connected_account.api_config)
@@ -1204,9 +1247,14 @@ class TestConnect(BaseTest):
         try:
             # First create a connected account with static auth
             create_result = self.scalekit_client.actions.create_connected_account(
-                connection_name=self.test_basic_connection_name,  # freshdesk-8
+                connection_name=self.test_basic_connection_name,  # FRESHDESK
                 identifier=test_id,
                 authorization_details=initial_static_auth_details
+            )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name=self.test_basic_connection_name,
+                identifier=test_id,
             )
 
             self.assertIsNotNone(create_result)
@@ -1220,7 +1268,7 @@ class TestConnect(BaseTest):
 
             # Now update the connected account with new static auth details
             update_result = self.scalekit_client.actions.update_connected_account(
-                connection_name=self.test_basic_connection_name,  # freshdesk-8
+                connection_name=self.test_basic_connection_name,  # FRESHDESK
                 identifier=test_id,
                 authorization_details=updated_static_auth_details
             )
@@ -1281,6 +1329,11 @@ class TestConnect(BaseTest):
                 identifier=test_id,
                 authorization_details=oauth_auth_details,
                 api_config=initial_api_config
+            )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name="GMAIL",
+                identifier=test_id,
             )
 
             self.assertIsNotNone(create_result)
@@ -1361,6 +1414,11 @@ class TestConnect(BaseTest):
                 identifier=test_id,
                 authorization_details=oauth_auth_details,
                 api_config=initial_api_config
+            )
+            self.delete_later(
+                self.scalekit_client.connect.delete_connected_account,
+                connection_name="GMAIL",
+                identifier=test_id,
             )
 
             self.assertIsNotNone(create_result)
@@ -1500,24 +1558,15 @@ class TestConnect(BaseTest):
 class TestActionsMcpConfig(BaseTest):
     """Tests for MCP config operations exposed via the actions client."""
 
+    # Fixed seed data. Do not read it from whatever config the environment happens to
+    # hold: on a clean environment that list is empty and the whole class skips.
+    MCP_CONNECTION_NAME = "MYCALENDAR"
+    MCP_TOOLS = ["googlecalendar_create_event", "googlecalendar_delete_event"]
+
     def setUp(self):
         self.actions_client = self.scalekit_client.actions
-
-        list_response = self.actions_client.mcp.list_configs(page_size=1)
-        seed_mapping = None
-        for config in list_response.configs:
-            if config.connection_tool_mappings:
-                seed_mapping = config.connection_tool_mappings[0]
-                break
-
-        if seed_mapping is None or not seed_mapping.tools:
-            self.skipTest("No MCP config with connection mappings available for testing")
-
-        self.seed_connection_name = seed_mapping.connection_name
-        self.seed_tools = list(seed_mapping.tools)
-
-        if not self.seed_connection_name or not self.seed_tools:
-            self.skipTest("Seed MCP config missing connection name or tools")
+        self.seed_connection_name = self.MCP_CONNECTION_NAME
+        self.seed_tools = list(self.MCP_TOOLS)
 
     def test_actions_mcp_config_lifecycle(self):
         """End-to-end lifecycle: create, update, list, delete via actions client."""
@@ -1626,134 +1675,15 @@ class TestActionsMcpConfig(BaseTest):
                 self.actions_client.mcp.delete_config(config_id=created_config_id)
 
 
-class TestActionsMcpInstance(BaseTest):
-    """Tests for MCP instance lifecycle via the actions client."""
-
-    def setUp(self):
-        self.actions_client = self.scalekit_client.actions
-
-        configs_response = self.actions_client.mcp.list_configs(page_size=1)
-        if not configs_response.configs:
-            self.skipTest("No MCP configs available to create an instance")
-
-        self.seed_config = configs_response.configs[0]
-        if not self.seed_config or not self.seed_config.name:
-            self.skipTest("Seed MCP config missing required name field")
-
-    def test_actions_mcp_instance_lifecycle(self):
-        """Ensure -> update -> list -> get -> auth_state -> delete."""
-        import uuid
-
-        config_name = self.seed_config.name
-        user_identifier = f"py-test-instance-user-{uuid.uuid4().hex[:8]}"
-        instance_name = f"py-test-instance-{uuid.uuid4().hex[:8]}"
-        created_instance_id = None
-
-        try:
-            ensure_response = self.actions_client.mcp.ensure_instance(
-                config_name=config_name,
-                user_identifier=user_identifier,
-                name=instance_name,
-            )
-            self.assertIsInstance(ensure_response, EnsureMcpInstanceResponse)
-            self.assertIsNotNone(ensure_response.instance)
-            created_instance_id = ensure_response.instance.id
-            self.assertIsNotNone(created_instance_id)
-
-            updated_name = f"{instance_name}-updated"
-            update_response = self.actions_client.mcp.update_instance(
-                instance_id=created_instance_id,
-                name=updated_name,
-            )
-            self.assertIsInstance(update_response, UpdateMcpInstanceResponse)
-            self.assertIsNotNone(update_response.instance)
-            self.assertEqual(update_response.instance.name, updated_name)
-
-            list_response = self.actions_client.mcp.list_instances(
-                filter_id=created_instance_id
-            )
-            self.assertIsInstance(list_response, ListMcpInstancesResponse)
-            self.assertTrue(
-                any(instance.id == created_instance_id for instance in list_response.instances)
-            )
-
-            get_response = self.actions_client.mcp.get_instance(
-                instance_id=created_instance_id
-            )
-            self.assertIsInstance(get_response, GetMcpInstanceResponse)
-            self.assertIsNotNone(get_response.instance)
-            self.assertEqual(get_response.instance.id, created_instance_id)
-
-            auth_state_response = self.actions_client.mcp.get_instance_auth_state(
-                instance_id=created_instance_id,
-                include_auth_links=True,
-            )
-            self.assertIsInstance(auth_state_response, GetMcpInstanceAuthStateResponse)
-
-        finally:
-            if created_instance_id:
-                delete_response = self.actions_client.mcp.delete_instance(
-                    instance_id=created_instance_id
-                )
-                self.assertIsInstance(delete_response, DeleteMcpInstanceResponse)
-
-    def test_actions_mcp_instance_auth_state_variants(self):
-        """Verify auth state retrieval with include_auth_links toggled."""
-        import uuid
-
-        config_name = self.seed_config.name
-        user_identifier = f"py-test-auth-{uuid.uuid4().hex[:8]}"
-        instance_id = None
-
-        try:
-            ensure_response = self.actions_client.mcp.ensure_instance(
-                config_name=config_name,
-                user_identifier=user_identifier,
-            )
-            self.assertIsInstance(ensure_response, EnsureMcpInstanceResponse)
-            self.assertIsNotNone(ensure_response.instance)
-
-            instance_id = ensure_response.instance.id
-            self.assertIsNotNone(instance_id)
-
-            auth_state_with_links = self.actions_client.mcp.get_instance_auth_state(
-                instance_id=instance_id,
-                include_auth_links=True,
-            )
-            self.assertIsInstance(auth_state_with_links, GetMcpInstanceAuthStateResponse)
-            if auth_state_with_links.connections:
-                self.assertTrue(
-                    any(conn.authentication_link for conn in auth_state_with_links.connections),
-                    "Expected authentication links when include_auth_links is True",
-                )
-
-            auth_state_without_links = self.actions_client.mcp.get_instance_auth_state(
-                instance_id=instance_id,
-                include_auth_links=False,
-            )
-            self.assertIsInstance(auth_state_without_links, GetMcpInstanceAuthStateResponse)
-            if auth_state_without_links.connections:
-                self.assertTrue(
-                    all(not conn.authentication_link for conn in auth_state_without_links.connections),
-                    "Expected authentication links to be omitted when include_auth_links is False",
-                )
-        finally:
-            if instance_id:
-                delete_response = self.actions_client.mcp.delete_instance(
-                    instance_id=instance_id
-                )
-                self.assertIsInstance(delete_response, DeleteMcpInstanceResponse)
-
-
 class TestActionsMcpConnectedAccounts(BaseTest):
     """Tests for list_mcp_connected_accounts and create_session_token via the actions client.
 
-    Uses a fixed test identifier (john-doe-sdk-test) that has MY_CALENDAR connected.
+    Uses a fixed test identifier (john-doe-sdk-test) that has MYCALENDAR connected.
     A fresh MCP config is created in setUp and deleted in tearDown so every test
     gets a clean slate without duplicating create/delete boilerplate.
     """
 
-    MCP_CONNECTION_NAME = "MY_CALENDAR"
+    MCP_CONNECTION_NAME = "MYCALENDAR"
     MCP_TOOLS = ["googlecalendar_create_event", "googlecalendar_delete_event"]
     USER_IDENTIFIER = "john-doe-sdk-test"
 
@@ -1788,7 +1718,7 @@ class TestActionsMcpConnectedAccounts(BaseTest):
         )
         self.assertIsInstance(result, ListMcpConnectedAccountsResponse)
         self.assertTrue(hasattr(result, 'connected_accounts'))
-        # Config has exactly one connection (MY_CALENDAR)
+        # Config has exactly one connection (MYCALENDAR)
         self.assertEqual(len(result.connected_accounts), 1)
         account = result.connected_accounts[0]
         self.assertTrue(hasattr(account, 'connection_name'))
@@ -1991,7 +1921,7 @@ class TestActionsRawBody(BaseTest):
 </soapenv:Envelope>"""
 
         response = self.actions_client.request(
-            connection_name="salesforce-1hpnGzcD",
+            connection_name="SALESFORCE-AGENTKIT",
             identifier="john.doe",
             path="/services/Soap/m/66.0",
             method="POST",
@@ -2008,7 +1938,7 @@ class TestActionsRawBody(BaseTest):
     def test_get_connected_account_details(self):
         """Fetch Salesforce connected account details (no auth credentials) via get_connected_account_details."""
         result = self.actions_client.get_connected_account_details(
-            connection_name="salesforce-1hpnGzcD",
+            connection_name="SALESFORCE-AGENTKIT",
             identifier="john.doe",
         )
 

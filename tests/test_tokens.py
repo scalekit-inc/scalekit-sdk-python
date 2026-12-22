@@ -24,6 +24,8 @@ class TestTokens(BaseTest):
             organization=organization
         )
         self.org_id = org_response[0].organization.id
+        # unittest skips tearDown when setUp fails, but still runs cleanups
+        self.delete_later(self.scalekit_client.organization.delete_organization, organization_id=self.org_id)
 
     def test_create_token(self):
         """Method to test create token"""
@@ -71,6 +73,7 @@ class TestTokens(BaseTest):
             organization_id=self.org_id, user=user, send_invitation_email=False
         )
         user_id = user_response[0].user.id
+        self.delete_later(self.scalekit_client.users.delete_user, user_id=user_id)
 
         response = self.scalekit_client.tokens.create_token(
             organization_id=self.org_id,

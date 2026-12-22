@@ -20,7 +20,7 @@ class TestOrganizationRoles(BaseTest):
         self.org_role_names = []
 
         # Always create a test organization for this test suite
-        org_display_name = f"Test Organization {self.faker.unique.random_number()}"
+        org_display_name = f"Test Organization {self.faker.unique.random_number(digits=10, fix_len=True)}"
         org = CreateOrganization(
             display_name=org_display_name,
             external_id=f"ext_{self.faker.uuid4()}"
@@ -30,9 +30,9 @@ class TestOrganizationRoles(BaseTest):
 
     def _create_org_role(self, role_name: str | None = None, display_name: str | None = None, extends: str | None = None):
         if role_name is None:
-            role_name = f"test_org_role_{self.faker.unique.random_number()}"
+            role_name = f"test_org_role_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         if display_name is None:
-            display_name = f"Test Org Role {self.faker.unique.random_number()}"
+            display_name = f"Test Org Role {self.faker.unique.random_number(digits=10, fix_len=True)}"
 
         role = CreateOrganizationRole(
             name=role_name,
@@ -51,7 +51,7 @@ class TestOrganizationRoles(BaseTest):
         role_name, _ = self._create_org_role()
 
         # Update using UpdateRole (no name field here)
-        updated_display_name = f"Updated Org Role {self.faker.unique.random_number()}"
+        updated_display_name = f"Updated Org Role {self.faker.unique.random_number(digits=10, fix_len=True)}"
         upd = UpdateRole(
             display_name=updated_display_name,
             description="Updated description"
@@ -98,14 +98,16 @@ class TestOrganizationRoles(BaseTest):
             pass
 
     def tearDown(self):
-        # Cleanup roles then organization
+        # Cleanup roles then organization. Collect errors and keep going, so a role
+        # that fails to delete (e.g. the org's default role) does not leak the org.
+        errors = []
         for rn in list(self.org_role_names):
             try:
                 self.scalekit_client.roles.delete_organization_role(org_id=self.org_id, role_name=rn)
             except ScalekitNotFoundException:
                 pass
             except Exception as exp:
-                raise ScalekitException(f"Unexpected exception during org role cleanup: {exp}") from exp
+                errors.append(f"org role {rn}: {exp}")
             finally:
                 try:
                     self.org_role_names.remove(rn)
@@ -118,4 +120,7 @@ class TestOrganizationRoles(BaseTest):
             except ScalekitNotFoundException:
                 pass
             except Exception as exp:
-                raise ScalekitException(f"Warning: Could not clean up organization {self.org_id}: {exp}")
+                errors.append(f"organization {self.org_id}: {exp}")
+
+        if errors:
+            raise ScalekitException(f"Errors during cleanup: {errors}")

@@ -35,7 +35,7 @@ class TestTools(BaseTest):
         self.faker = Faker()
         self.test_identifier = "avinash-test"
         self.test_provider = "TEST_PROVIDER"
-        self.test_tool_name = f"test_tool_{self.faker.unique.random_number()}"
+        self.test_tool_name = f"test_tool_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         self.test_schema_version = "1"
         self.test_tool_version = "1"
 
@@ -80,7 +80,7 @@ class TestTools(BaseTest):
     def test_list_tools_with_connected_account_id(self):
         """ Method to test list tools filtered by connected_account_id """
         filter_obj = Filter(
-            connected_account_id="ca_121970114953216076",
+            connected_account_id="ca_157502473999745903",
             summary=wrappers_pb2.BoolValue(value=True)
         )
         response = self.scalekit_client.tools.list_tools(

@@ -19,7 +19,7 @@ class TestUsers(BaseTest):
         self.faker = Faker()
         
         # create a test organization
-        org_display_name = f"Test Organization {self.faker.unique.random_number()}"
+        org_display_name = f"Test Organization {self.faker.unique.random_number(digits=10, fix_len=True)}"
         org = CreateOrganization(
             display_name=org_display_name,
             external_id=f"ext_{self.faker.uuid4()}"
@@ -36,7 +36,7 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -44,11 +44,12 @@ class TestUsers(BaseTest):
             organization_id=self.org_id, 
             user=user
         )
+        # Set before the asserts, so tearDown deletes the user even if an assert fails
+        self.user_id = response[0].user.id
         self.assertEqual(response[1].code().name, "OK")
         self.assertTrue(response[0] is not None)
         self.assertEqual(response[0].user.email, user.email)
         self.assertEqual(response[0].user.metadata["source"], user.metadata["source"])
-        self.user_id = response[0].user.id
 
     def test_get_user(self):
         """ Method to test get user """
@@ -59,7 +60,7 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -85,8 +86,8 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
-            external_id=f"ext_test_{self.faker.unique.random_number()}",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
+            external_id=f"ext_test_{self.faker.unique.random_number(digits=10, fix_len=True)}",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -112,7 +113,7 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -151,8 +152,8 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
-            external_id=f"ext_test_{self.faker.unique.random_number()}",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
+            external_id=f"ext_test_{self.faker.unique.random_number(digits=10, fix_len=True)}",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -189,7 +190,7 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -223,7 +224,7 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -261,7 +262,7 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -281,8 +282,8 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
-            external_id=f"ext_test_{self.faker.unique.random_number()}",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
+            external_id=f"ext_test_{self.faker.unique.random_number(digits=10, fix_len=True)}",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -297,15 +298,16 @@ class TestUsers(BaseTest):
     def test_create_membership(self):
         """ Method to test create membership """
         # Create a second organization for this test 
-        org2_display_name = f"Test Organization 2 {self.faker.unique.random_number()}"
+        org2_display_name = f"Test Organization 2 {self.faker.unique.random_number(digits=10, fix_len=True)}"
         org2 = CreateOrganization(
             display_name=org2_display_name,
-            external_id=f"ext2_{self.faker.unique.random_number()}"
+            external_id=f"ext2_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         )
         org2_response = self.scalekit_client.organization.create_organization(organization=org2)
         org2_id = org2_response[0].organization.id
-        
-        user = CreateUser(email=f"test.user.{self.faker.unique.random_number()}@example.com")
+        self.delete_later(self.scalekit_client.organization.delete_organization, organization_id=org2_id)
+
+        user = CreateUser(email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com")
         
         # Create user in first organization
         create_response = self.scalekit_client.users.create_user_and_membership(
@@ -327,21 +329,13 @@ class TestUsers(BaseTest):
         self.assertEqual(response[1].code().name, "OK")
         self.assertTrue(response[0] is not None)
         self.assertEqual(response[0].user.id, self.user_id)
-        
-        # Clean up second organization
-        try:
-            self.scalekit_client.organization.delete_organization(organization_id=org2_id)
-        except ScalekitNotFoundException:
-            pass
-        except Exception as exp:
-            raise exp
 
     def test_create_membership_by_external_id(self):
         """ Method to test create membership by external ID - simplified approach """
         # Create a user with external ID
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
-            external_id=f"ext_test_{self.faker.unique.random_number()}"
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
+            external_id=f"ext_test_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         )
         
         # Create user in organization
@@ -367,7 +361,7 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -394,8 +388,8 @@ class TestUsers(BaseTest):
     def test_update_membership_by_external_id(self):
         """ Method to test update membership by external ID  """
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
-            external_id=f"ext_test_{self.faker.unique.random_number()}"
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
+            external_id=f"ext_test_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         )
         create_response = self.scalekit_client.users.create_user_and_membership(
             organization_id=self.org_id, 
@@ -438,7 +432,7 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )
@@ -459,8 +453,8 @@ class TestUsers(BaseTest):
         """ Method to test delete membership by external ID - simplified """
         # Create a user with external ID
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
-            external_id=f"ext_test_{self.faker.unique.random_number()}"
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
+            external_id=f"ext_test_{self.faker.unique.random_number(digits=10, fix_len=True)}"
         )
         create_response = self.scalekit_client.users.create_user_and_membership(
             organization_id=self.org_id, 
@@ -483,7 +477,7 @@ class TestUsers(BaseTest):
             locale="en-US"
         )
         user = CreateUser(
-            email=f"test.user.{self.faker.unique.random_number()}@example.com",
+            email=f"test.user.{self.faker.unique.random_number(digits=10, fix_len=True)}@example.com",
             user_profile=user_profile,
             metadata={"source": "test"}
         )

@@ -12,7 +12,7 @@ class TestPasswordless(BaseTest):
     def setUp(self):
         """Set up test fixtures"""
         self.faker = Faker()
-        self.test_email = "dhaneshbabu007@gmail.com"
+        self.test_email = "saravanan.s@scalekit.com"
         self.invalid_auth_request_id = "invalid-auth-request-id"
         self.invalid_code = "000000"
         self.invalid_link_token = "invalid-link-token"

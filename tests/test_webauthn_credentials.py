@@ -108,6 +108,8 @@ class TestWebAuthnCredentials(BaseTest):
             self.assertEqual(updated_cred.display_name, self.test_display_name)
             
         finally:
-            # Restore the original display name
-            if original_credential:
+            # Restore the original display name. The server rejects an empty name
+            # (1-120 characters), and the API cannot clear a name, so a credential
+            # that had no name keeps the test name.
+            if original_credential and original_display_name:
                 self.scalekit_client.webauthn.update_credential(credential_id=self.test_credential_id, display_name=original_display_name)

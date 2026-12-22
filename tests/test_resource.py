@@ -8,7 +8,7 @@ from scalekit.v1.clients.clients_pb2 import ResourceType
 # A real MCP server resource in the test environment. These tests assert the
 # call shape and the pagination envelope, never the consent contents, so they
 # hold whether or not the resource currently has consents.
-TEST_RESOURCE_ID = "res_90805895235109156"
+TEST_RESOURCE_ID = "res_157505916567028591"
 
 # Syntactically valid but nonexistent resource id, used to assert that
 # delete_resource_client refuses to touch a client under the wrong resource
@@ -369,6 +369,7 @@ class TestResourceClientCRUD(BaseTest):
             resource_id=TEST_RESOURCE_ID, client=ResourceClientProto(name=Faker().company())
         )
         client_id = create_response[0].client.client_id
+        self.client_id = client_id  # tearDown deletes it if the delete below fails
 
         response = self.scalekit_client.resources.delete_resource_client(
             resource_id=TEST_RESOURCE_ID, client_id=client_id

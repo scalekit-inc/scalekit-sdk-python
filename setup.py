@@ -18,7 +18,7 @@ setup(
         "PyJWT>=2.13.0",
         "cffi>=1.15.1",
         "cryptography>=50.0.0",
-        "setuptools>=82.0.1,<83.0",
+        "setuptools>=84.1.0,<85.0",
         "grpcio-status>=1.81.0,<2.0",
         "protoc-gen-openapiv2>=0.0.1",
         "googleapis-common-protos>=1.75.0",

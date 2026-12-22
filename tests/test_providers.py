@@ -55,7 +55,7 @@ class TestProviders(BaseTest):
             CreateCustomProviderRequest(
                 display_name=f"Test OAuth MCP Provider {suffix}",
                 description="Integration test OAuth MCP connector",
-                proxy_url="https://server.example.com/mcp",
+                proxy_url="https://example.com/mcp",
                 proxy_enabled=True,
                 auth_patterns=[
                     AuthPattern(
@@ -75,7 +75,7 @@ class TestProviders(BaseTest):
         # top-level provider fields
         self.assertEqual(provider.display_name, f"Test OAuth MCP Provider {suffix}")
         self.assertEqual(provider.description, "Integration test OAuth MCP connector")
-        self.assertEqual(provider.proxy_url, "https://server.example.com/mcp")
+        self.assertEqual(provider.proxy_url, "https://example.com/mcp")
         self.assertTrue(provider.proxy_enabled)
         self.assertTrue(provider.is_custom)
         self.assertTrue(provider.is_custom_mcp)
@@ -120,7 +120,7 @@ class TestProviders(BaseTest):
             CreateCustomProviderRequest(
                 display_name=f"Test Bearer MCP Provider {suffix}",
                 description="Integration test Bearer MCP connector",
-                proxy_url="https://server.example.com/mcp",
+                proxy_url="https://example.com/mcp",
                 proxy_enabled=True,
                 auth_patterns=[
                     AuthPattern(
@@ -147,7 +147,7 @@ class TestProviders(BaseTest):
 
         # assert create response
         self.assertEqual(provider.description, "Integration test Bearer MCP connector")
-        self.assertEqual(provider.proxy_url, "https://server.example.com/mcp")
+        self.assertEqual(provider.proxy_url, "https://example.com/mcp")
         self.assertTrue(provider.is_custom_mcp)
         p = provider.auth_patterns[0]
         self.assertEqual(p.type, "BEARER")
@@ -164,7 +164,7 @@ class TestProviders(BaseTest):
             UpdateCustomProviderRequest(
                 identifier=self.created_identifier,
                 display_name=f"Test Bearer MCP Provider {suffix}",
-                proxy_url="https://server.example.com/mcp",
+                proxy_url="https://example.com/mcp",
                 description="Updated Bearer MCP connector description",
                 auth_patterns=[
                     AuthPattern(
@@ -221,7 +221,7 @@ class TestProviders(BaseTest):
             CreateCustomProviderRequest(
                 display_name=f"Test API Key MCP Provider {suffix}",
                 description="Integration test API Key MCP connector",
-                proxy_url="https://server.example.com/mcp",
+                proxy_url="https://example.com/mcp",
                 proxy_enabled=True,
                 auth_patterns=[
                     AuthPattern(
@@ -245,10 +245,11 @@ class TestProviders(BaseTest):
         provider = create_resp.provider
         self.assertIsNotNone(provider)
         identifier = provider.identifier
+        self.created_identifier = identifier  # tearDown deletes it if an assert below fails
 
         # assert create response
         self.assertEqual(provider.description, "Integration test API Key MCP connector")
-        self.assertEqual(provider.proxy_url, "https://server.example.com/mcp")
+        self.assertEqual(provider.proxy_url, "https://example.com/mcp")
         self.assertTrue(provider.is_custom_mcp)
         p = provider.auth_patterns[0]
         self.assertEqual(p.type, "API_KEY")
@@ -284,7 +285,7 @@ class TestProviders(BaseTest):
             CreateCustomProviderRequest(
                 display_name=f"Test Header Override Provider {suffix}",
                 description="Integration test API Key connector with header override",
-                proxy_url="https://server.example.com/mcp",
+                proxy_url="https://example.com/mcp",
                 proxy_enabled=True,
                 auth_patterns=[
                     AuthPattern(
@@ -336,7 +337,7 @@ class TestProviders(BaseTest):
             CreateCustomProviderRequest(
                 display_name=f"Test Metadata Provider {suffix}",
                 description="Integration test metadata/icon_src connector",
-                proxy_url="https://server.example.com/mcp",
+                proxy_url="https://example.com/mcp",
                 proxy_enabled=True,
                 icon_src=icon_src,
                 metadata=metadata,
@@ -366,7 +367,7 @@ class TestProviders(BaseTest):
             UpdateCustomProviderRequest(
                 identifier=self.created_identifier,
                 display_name=f"Test Metadata Provider {suffix}",
-                proxy_url="https://server.example.com/mcp",
+                proxy_url="https://example.com/mcp",
                 icon_src=new_icon_src,
                 metadata=new_metadata,
                 # auth_patterns is required by the server on every update.
@@ -418,8 +419,9 @@ class TestNoAuthCustomProviderFlow(BaseTest):
 
     def tearDown(self):
         # Reverse order: connected account -> connection -> custom provider.
-        # Each guarded independently so one missing resource never masks the
+        # Each guarded independently so one failed delete never skips the
         # cleanup of the others.
+        errors = []
         if self.connection_name and self.account_identifier:
             try:
                 self.scalekit_client.actions.delete_connected_account(
@@ -428,6 +430,8 @@ class TestNoAuthCustomProviderFlow(BaseTest):
                 )
             except ScalekitNotFoundException:
                 pass
+            except Exception as exp:
+                errors.append(exp)
 
         if self.connection_id:
             # No high-level wrapper exists for deleting an environment/app
@@ -440,6 +444,8 @@ class TestNoAuthCustomProviderFlow(BaseTest):
                 )
             except ScalekitNotFoundException:
                 pass
+            except Exception as exp:
+                errors.append(exp)
 
         if self.provider_identifier:
             try:
@@ -448,8 +454,12 @@ class TestNoAuthCustomProviderFlow(BaseTest):
                 )
             except ScalekitNotFoundException:
                 pass
+            except Exception as exp:
+                errors.append(exp)
 
         super().tearDown()
+        if errors:
+            raise Exception(f"Errors during cleanup: {errors}")
 
     def test_no_auth_custom_provider_end_to_end(self):
         """Create a NO_AUTH custom provider, an app connection, and a
@@ -461,7 +471,7 @@ class TestNoAuthCustomProviderFlow(BaseTest):
             CreateCustomProviderRequest(
                 display_name=f"Test No Auth Provider {suffix}",
                 description="Integration test NO_AUTH connector",
-                proxy_url="https://server.example.com/mcp",
+                proxy_url="https://example.com/mcp",
                 proxy_enabled=True,
                 auth_patterns=[
                     AuthPattern(
@@ -536,7 +546,7 @@ class TestNoAuthCustomProviderFlow(BaseTest):
         create_result = self.scalekit_client.actions._providers_client.create_custom_provider(
             display_name=f"Test No Auth Direct {suffix}",
             description="Integration test NO_AUTH via low-level client",
-            proxy_url="https://server.example.com/mcp",
+            proxy_url="https://example.com/mcp",
             proxy_enabled=True,
             auth_patterns=[
                 AuthPattern(
