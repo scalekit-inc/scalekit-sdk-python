@@ -1921,7 +1921,7 @@ class TestActionsRawBody(BaseTest):
 </soapenv:Envelope>"""
 
         response = self.actions_client.request(
-            connection_name="salesforce-1hpnGzcD",
+            connection_name="SALESFORCE-AGENTKIT",
             identifier="john.doe",
             path="/services/Soap/m/66.0",
             method="POST",
@@ -1938,7 +1938,7 @@ class TestActionsRawBody(BaseTest):
     def test_get_connected_account_details(self):
         """Fetch Salesforce connected account details (no auth credentials) via get_connected_account_details."""
         result = self.actions_client.get_connected_account_details(
-            connection_name="salesforce-1hpnGzcD",
+            connection_name="SALESFORCE-AGENTKIT",
             identifier="john.doe",
         )
 
