@@ -80,7 +80,7 @@ class TestTools(BaseTest):
     def test_list_tools_with_connected_account_id(self):
         """ Method to test list tools filtered by connected_account_id """
         filter_obj = Filter(
-            connected_account_id="ca_121970114953216076",
+            connected_account_id="ca_157502473999745903",
             summary=wrappers_pb2.BoolValue(value=True)
         )
         response = self.scalekit_client.tools.list_tools(
