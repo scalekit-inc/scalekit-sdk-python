@@ -1,0 +1,8 @@
+kind: changed
+body: |
+  The MCP instance methods are deprecated: `ensure_instance`, `update_instance`, `get_instance`, `list_instances`, `get_instance_auth_state` and `delete_instance`, on `client.mcp`, `client.actions` and `client.actions.mcp`. The server has retired MCP v2 instances. It now rejects every call except `delete_instance` with a 400 (`ScalekitBadRequestException`). `delete_instance` still works, so you can remove instances that already exist. The methods stay in the SDK for now, and their docstrings say so. To give an agent MCP access, create an MCP config and mint a token with `create_session_token`. [MCP overview](https://docs.scalekit.com/agentkit/mcp/overview/)
+time: '2026-12-22T12:00:00+00:00'
+custom:
+  Breaking: 'No'
+  Ticket: INF-198
+  Migration: 'Move from MCP instances to an MCP config with `create_session_token`.'

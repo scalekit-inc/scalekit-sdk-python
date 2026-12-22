@@ -1231,7 +1231,13 @@ class ActionClient:
         name: Optional[str] = None,
         **kwargs,
     ) -> EnsureMcpInstanceResponse:
-        """Ensure (create or return) an MCP instance for a given config and user."""
+        """Ensure (create or return) an MCP instance for a given config and user.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         return self.mcp.ensure_instance(
             config_name=config_name,
@@ -1246,7 +1252,13 @@ class ActionClient:
         config_name: Optional[str] = None,
         **kwargs,
     ) -> UpdateMcpInstanceResponse:
-        """Update mutable fields on an MCP instance."""
+        """Update mutable fields on an MCP instance.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         return self.mcp.update_instance(
             instance_id=instance_id,
@@ -1259,7 +1271,13 @@ class ActionClient:
         instance_id: str,
         **kwargs,
     ) -> GetMcpInstanceResponse:
-        """Fetch a single MCP instance by ID."""
+        """Fetch a single MCP instance by ID.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         return self.mcp.get_instance(instance_id=instance_id)
 
@@ -1273,7 +1291,13 @@ class ActionClient:
         filter_user_identifier: Optional[str] = None,
         **kwargs,
     ) -> ListMcpInstancesResponse:
-        """List MCP instances with optional filters applied."""
+        """List MCP instances with optional filters applied.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         return self.mcp.list_instances(
             page_size=page_size,
@@ -1289,7 +1313,13 @@ class ActionClient:
         instance_id: str,
         **kwargs,
     ) -> DeleteMcpInstanceResponse:
-        """Delete an MCP instance by ID."""
+        """Delete an MCP instance by ID.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server still accepts this call, so you
+            can remove instances that already exist, but no new instance can be created.
+            Use an MCP config with ``create_session_token`` instead: https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         return self.mcp.delete_instance(instance_id=instance_id)
 
@@ -1300,6 +1330,11 @@ class ActionClient:
         **kwargs,
     ) -> GetMcpInstanceAuthStateResponse:
         """Retrieve authentication state for the connections used by an MCP instance.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
 
         :param instance_id: ID of the MCP instance (required)
         :type instance_id: str
@@ -1895,6 +1930,11 @@ class ActionMcp:
     ) -> EnsureMcpInstanceResponse:
         """Create or return an MCP instance matching a configuration and user.
 
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+
         Args:
             config_name: Name of the MCP configuration to instantiate.
             user_identifier: Identifier that represents the end user or tenant.
@@ -1925,6 +1965,11 @@ class ActionMcp:
     ) -> UpdateMcpInstanceResponse:
         """Apply updates to an existing MCP instance's identifying fields.
 
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+
         Args:
             instance_id: Identifier of the MCP instance to update.
             name: New display name to assign to the instance.
@@ -1950,6 +1995,11 @@ class ActionMcp:
     def get_instance(self, instance_id: str) -> GetMcpInstanceResponse:
         """Fetch a single MCP instance by its identifier.
 
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+
         Args:
             instance_id: Identifier of the MCP instance to retrieve.
 
@@ -1974,6 +2024,11 @@ class ActionMcp:
         filter_user_identifier: Optional[str] = None,
     ) -> ListMcpInstancesResponse:
         """List MCP instances, allowing pagination and filtering by common fields.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
 
         Args:
             page_size: Maximum number of instances to include in the current page.
@@ -2002,6 +2057,11 @@ class ActionMcp:
     def delete_instance(self, instance_id: str) -> DeleteMcpInstanceResponse:
         """Delete a specific MCP instance by identifier.
 
+        .. deprecated::
+            MCP v2 instances are retired. The server still accepts this call, so you
+            can remove instances that already exist, but no new instance can be created.
+            Use an MCP config with ``create_session_token`` instead: https://docs.scalekit.com/agentkit/mcp/overview/
+
         Args:
             instance_id: Identifier of the MCP instance to delete.
 
@@ -2022,6 +2082,11 @@ class ActionMcp:
         include_auth_links: Optional[bool] = None,
     ) -> GetMcpInstanceAuthStateResponse:
         """Retrieve authorization health for the connectors backing an MCP instance and create new authorization links.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
 
         Args:
             instance_id: Identifier of the MCP instance whose auth state to inspect.

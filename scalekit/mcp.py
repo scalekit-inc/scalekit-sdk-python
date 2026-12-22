@@ -181,7 +181,13 @@ class McpClient:
         config_name: str,
         user_identifier: str,
     ) -> EnsureMcpInstanceResponse:
-        """Create or return an MCP instance for the given config and user."""
+        """Create or return an MCP instance for the given config and user.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         request = EnsureMcpInstanceRequest(
             config_name=config_name,
@@ -201,7 +207,13 @@ class McpClient:
         name: Optional[str] = None,
         config_name: Optional[str] = None,
     ) -> UpdateMcpInstanceResponse:
-        """Update attributes for an existing MCP instance."""
+        """Update attributes for an existing MCP instance.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         request = UpdateMcpInstanceRequest(instance_id=instance_id)
         if name is not None:
@@ -215,7 +227,13 @@ class McpClient:
         )
 
     def get_instance(self, instance_id: str) -> GetMcpInstanceResponse:
-        """Fetch an MCP instance by ID."""
+        """Fetch an MCP instance by ID.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         return self.core_client.grpc_exec(
             self.mcp_service.GetMcpInstance.with_call,
@@ -231,7 +249,13 @@ class McpClient:
         filter_config_name: Optional[str] = None,
         filter_user_identifier: Optional[str] = None,
     ) -> ListMcpInstancesResponse:
-        """List MCP instances with optional filters."""
+        """List MCP instances with optional filters.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         filter_obj = None
         if any(
@@ -257,7 +281,13 @@ class McpClient:
         )
 
     def delete_instance(self, instance_id: str) -> DeleteMcpInstanceResponse:
-        """Delete an MCP instance by ID."""
+        """Delete an MCP instance by ID.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server still accepts this call, so you
+            can remove instances that already exist, but no new instance can be created.
+            Use an MCP config with ``create_session_token`` instead: https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         return self.core_client.grpc_exec(
             self.mcp_service.DeleteMcpInstance.with_call,
@@ -269,7 +299,13 @@ class McpClient:
         instance_id: str,
         include_auth_links: Optional[bool] = None,
     ) -> GetMcpInstanceAuthStateResponse:
-        """Retrieve authentication state for connections used by an MCP instance."""
+        """Retrieve authentication state for connections used by an MCP instance.
+
+        .. deprecated::
+            MCP v2 instances are retired. The server now rejects this call with
+            400 BAD_REQUEST. Use an MCP config with ``create_session_token`` instead:
+            https://docs.scalekit.com/agentkit/mcp/overview/
+        """
 
         request = GetMcpInstanceAuthStateRequest(instance_id=instance_id)
         if include_auth_links is not None:
